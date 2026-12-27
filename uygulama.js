@@ -1,0 +1,275 @@
+const SAYFA = {
+  ozet: ['Özet', 'Piyasa Özeti', 'home'], hisse: ['Hisse', 'Hisse Senetleri', 'stock'], altin: ['Altın', 'Altın ve Gümüş', 'gold'],
+  doviz: ['Döviz', 'Döviz', 'fx'], fon: ['Fonlar', 'Fonlar', 'fund'], kripto: ['Kripto', 'Bitcoin ve Tokenler', 'btc'], ozel: ['Bana Özel', 'Bana Özel', 'user'],
+};
+const BINANCE = { btc: 'BTCUSDT', eth: 'ETHUSDT', bnb: 'BNBUSDT', sol: 'SOLUSDT', xrp: 'XRPUSDT', ada: 'ADAUSDT', doge: 'DOGEUSDT', avax: 'AVAXUSDT' };
+const ARALIK = [['1G', 0], ['1H', 7], ['1A', 31], ['1Y', 366], ['5Y', 5], ['10Y', 10], ['50Y', 50], ['Tümü', 999]];
+let veri = { t: 0, items: {} }, tufe = {}, canli = {}, gecmis = {}, secili = {}, aralik = '1Y';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const oku = (k, v) => { try { return JSON.parse(localStorage.getItem('fin_' + k)) ?? v; } catch (e) { return v; } };
+const yaz = (k, v) => localStorage.setItem('fin_' + k, JSON.stringify(v));
+const sayi = (v, h) => v.toLocaleString('tr-TR', { maximumFractionDigits: h ?? (Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 1 ? 2 : 6) });
+const SEMBOL = { TRY: ' ₺', USD: ' $', EGP: ' E£', puan: '' };
+const fiyat = (v, pb) => sayi(v) + (SEMBOL[pb] ?? '');
+const yuzde = v => `${v < 0 ? '−' : '+'}%${sayi(Math.abs(v), 1)}`;
+const degisim = c => c == null ? '<span class="sub">—</span>' : `<span class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '▲' : '▼'} %${sayi(Math.abs(c), 2)}</span>`;
+const zaman = t => new Date(t * 1000).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const tarih = s => s.split('-').reverse().join('.');
+const ikon = i => `<svg class="ic"><use href="#i-${i}"/></svg>`;
+const kalem = id => veri.items[id] && { ...veri.items[id], ...canli[id] };
+const sayfa = () => SAYFA[location.hash.slice(1)] ? location.hash.slice(1) : 'ozet';
+
+async function uzunSeri(id) {
+  if (!(id in gecmis)) gecmis[id] = await fetch(`veri/g/${id}.json`).then(r => r.ok ? r.json() : []).catch(() => []);
+  return gecmis[id];
+}
+async function seri(id, ar) {
+  const k = kalem(id), gunSay = ARALIK.find(a => a[0] === ar)[1];
+  if (ar === '1G') return k.i.map(x => [zaman(x[0]), x[1]]);
+  if (gunSay <= 366 && ar !== '5Y' && ar !== '10Y' && ar !== '50Y') {
+    const sinir = new Date(Date.now() - gunSay * 864e5).toISOString().slice(0, 10);
+    return k.g.filter(x => x[0] >= sinir);
+  }
+  const u = await uzunSeri(id), sinir = gunSay === 999 ? '' : String(new Date().getFullYear() - gunSay) + new Date().toISOString().slice(4, 7);
+  return u.filter(x => x[0] >= sinir);
+}
+
+function cizgi(d, renk, w = 100, h = 30, log = false) {
+  if (d.length < 2) return '';
+  const v = d.map(x => log ? Math.log(x[1]) : x[1]), mn = Math.min(...v), fark = Math.max(...v) - mn || 1;
+  return v.map((y, i) => `${(i / (v.length - 1) * w).toFixed(1)},${(h - 3 - (y - mn) / fark * (h - 6)).toFixed(1)}`).join(' ');
+}
+function kart(id, tikla) {
+  const k = kalem(id);
+  if (!k) return '';
+  const d = k.g.slice(-30), renk = d.length && d.at(-1)[1] >= d[0][1] ? '#2fcf8a' : '#ff6b6b';
+  return `<div class="card ${tikla ? 'sec' : ''} ${tikla && secili[sayfa()] === id ? 'on' : ''}" ${tikla ? `data-sec="${id}" tabindex="0"` : ''}>
+    <div class="ct">${ikon(SAYFA[k.grup][2])}${k.ad}</div><div class="val">${fiyat(k.p, k.pb)}</div>${degisim(k.ch)}${k.hata ? ' <span class="down">eski fiyat</span>' : ''}<span class="sub" style="float:right">30 gün</span>
+    <svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="${renk}" stroke-width="2" points="${cizgi(d)}"/></svg></div>`;
+}
+
+const ULKE = k => k.pb === 'TRY' ? 'TR' : k.pb === 'EGP' ? 'EG' : k.pb === 'USD' ? 'US' : null;
+const PUAN_ULKE = { bist100: 'TR', bist30: 'TR', sp500: 'US', nasdaq: 'US', egx30: 'EG' };
+function istatistik(id, d) {
+  const k = kalem(id), v = d.map(x => x[1]);
+  let tepe = v[0], dusus = 0;
+  for (const x of v) { tepe = Math.max(tepe, x); dusus = Math.min(dusus, x / tepe - 1); }
+  const getiri = v.at(-1) / v[0] - 1;
+  const r = v.slice(1).map((x, i) => Math.log(x / v[i])), ort = r.reduce((a, b) => a + b, 0) / r.length;
+  const yil = (new Date(d.at(-1)[0]) - new Date(d[0][0])) / 31557600000;
+  const sapma = Math.sqrt(r.reduce((a, b) => a + (b - ort) ** 2, 0) / r.length) * Math.sqrt(r.length / yil);
+  let h = `<div>Dönem getirisi<b class="${getiri >= 0 ? 'up' : 'down'}">${yuzde(getiri * 100)}</b></div><div>En büyük düşüş<b class="down">${yuzde(dusus * 100)}</b></div>`;
+  if (yil >= .5) h += `<div>Yıllık oynaklık (risk)<b>%${sayi(sapma * 100, 1)}</b></div>`;
+  const c = tufe[PUAN_ULKE[id] || ULKE(k)];
+  if (c && yil >= 2 && !['usdtry', 'eurtry', 'gbptry', 'usdegp', 'egptry'].includes(id)) {
+    const son = Math.max(...Object.keys(c).map(Number)), ilk = +d[0][0].slice(0, 4);
+    const bitis = [...d].reverse().find(x => +x[0].slice(0, 4) <= son);
+    if (c[ilk] && bitis && son > ilk) {
+      const reel = bitis[1] / v[0] / (c[son] / c[ilk]) - 1;
+      h += `<div>Enflasyon sonrası (${ilk}–${son}, yaklaşık)<b class="${reel >= 0 ? 'up' : 'down'}">${yuzde(reel * 100)}</b></div>`;
+    }
+  }
+  return h;
+}
+
+async function grafik(id) {
+  const kutu = $('#grafik');
+  if (!kutu) return;
+  const k = kalem(id), ar = aralik, d = await seri(id, ar);
+  if (!kutu.isConnected || ar !== aralik) return;
+  const log = d.length > 1 && Math.max(...d.map(x => x[1])) / Math.min(...d.map(x => x[1])) > 20;
+  const pts = cizgi(d, '', 600, 200, log);
+  kutu.innerHTML = `<div class="row"><h2>${k.ad} — geçmiş</h2><div class="ranges">${ARALIK.map(a => `<b data-ar="${a[0]}" tabindex="0" class="${a[0] === ar ? 'on' : ''}">${a[0]}</b>`).join('')}</div></div>
+   ${d.length > 1 ? `<div class="tip">${fiyat(d.at(-1)[1], k.pb)}</div>
+   <div class="kutu"><svg class="chart" viewBox="0 0 600 200" preserveAspectRatio="none">
+    <g stroke="#233049"><path d="M0 40H600M0 90H600M0 140H600M0 190H600"/></g>
+    <path fill="#e8b64c22" d="M${pts.split(' ').join('L')}L600 200H0z"/><polyline fill="none" stroke="#e8b64c" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div>
+   <div class="axis"><span>${tarih(d[0][0])}</span><span>${log ? 'logaritmik ölçek' : ''}</span><span>${tarih(d.at(-1)[0])}</span></div>
+   <div class="stats">${istatistik(id, d)}</div>` : '<p class="not">Bu aralık için veri yok.</p>'}
+   <p class="not">Son fiyat: ${zaman(k.t)} · Kaynak: ${canli[id] ? canli[id].kaynak : 'Yahoo Finance (gecikmeli olabilir)'}${ar === '50Y' || ar === 'Tümü' ? ` · Verinin başladığı tarih: ${d[0] ? tarih(d[0][0]) : '—'}` : ''}
+   ${k.hesap ? '<br>Hesaplanan değerdir (ons fiyatı × kur), kuyumcu fiyatı değildir.' : ''}${['usdtry', 'usdegp', 'gramaltin', 'gramegp', 'egptry'].includes(id) ? '<br>2005 öncesi kurlar yıllık ortalamadır (Dünya Bankası); eski TL, yeni TL’ye çevrilmiştir.' : ''}</p>`;
+  const svg = kutu.querySelector('svg.chart');
+  if (svg) svg.onpointermove = svg.onpointerdown = e => {
+    const r = svg.getBoundingClientRect(), x = d[Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (d.length - 1))];
+    kutu.querySelector('.tip').textContent = `${tarih(x[0])}  ·  ${fiyat(x[1], k.pb)}`;
+  };
+}
+
+/* ---------- Bana Özel ---------- */
+const kur = pb => pb === 'USD' ? kalem('usdtry')?.p : pb === 'EGP' ? kalem('egptry')?.p : 1;
+const PB_ENDEKS = { sp500: 'USD', nasdaq: 'USD', egx30: 'EGP', bist100: 'TRY', bist30: 'TRY' };
+const alinabilir = () => Object.keys(veri.items).filter(id => id !== 'usdegp');
+const secenek = ids => ids.map(id => `<option value="${id}">${esc(veri.items[id].ad)}</option>`).join('');
+
+function ozelHesap() {
+  const liste = oku('portfoy', []).filter(x => veri.items[x.id]);
+  let top = 0, mal = 0;
+  const grup = {};
+  const satir = liste.map(x => {
+    const k = kalem(x.id), f = kur(PB_ENDEKS[x.id] || k.pb), deger = x.adet * k.p * f;
+    top += deger; mal += x.odenen;
+    grup[k.grup] = (grup[k.grup] || 0) + deger;
+    return { x, k, deger };
+  });
+  return { liste, top, mal, grup, satir };
+}
+const RENK = { altin: '#e8b64c', doviz: '#4c8dff', hisse: '#2fcf8a', kripto: '#a879ff', fon: '#ff8a5c' };
+function dagilim() {
+  const o = ozelHesap();
+  if (!o.liste.length) return '<p class="not">Henüz kayıt yok. “Bana Özel” sayfasından paranızı ekleyin.</p>';
+  let a = 0;
+  const dil = Object.entries(o.grup).map(([g, v]) => `${RENK[g]} ${a / o.top * 100}% ${(a += v) / o.top * 100}%`);
+  const kz = (o.top / o.mal - 1) * 100;
+  return `<div class="row" style="margin-top:12px"><div class="donut" style="background:conic-gradient(${dil})"><span><div>${kz >= 0 ? 'Kâr' : 'Zarar'}<br><em class="${kz >= 0 ? 'up' : 'down'}" style="font-style:normal">%${sayi(Math.abs(kz), 1)}</em></div></span></div>
+    <div class="leg">${Object.entries(o.grup).map(([g, v]) => `<div><i style="background:${RENK[g]}"></i>${SAYFA[g][0]}<b>%${sayi(v / o.top * 100, 0)}</b></div>`).join('')}</div></div>
+    <p class="not">Toplam değer: <b>${sayi(o.top, 0)} ₺</b> · Ödenen: ${sayi(o.mal, 0)} ₺</p>`;
+}
+const uyariMetni = u => `${esc(veri.items[u.id]?.ad || u.id)} ${fiyat(u.seviye, veri.items[u.id]?.pb)} ${u.yon === 'ust' ? 'üstüne çıkarsa' : 'altına inerse'}`;
+function uyarilar(silinebilir) {
+  const l = oku('uyari', []);
+  return l.length ? l.map((u, i) => `<div class="alert">${ikon('bell')}<span style="flex:1">${uyariMetni(u)}</span>${silinebilir ? `<button data-usil="${i}">Sil</button>` : ''}</div>`).join('') : '<p class="not">Uyarı yok.</p>';
+}
+let calan = new Set();
+function uyariKontrol() {
+  for (const u of oku('uyari', [])) {
+    const k = kalem(u.id), a = JSON.stringify(u);
+    if (!k || calan.has(a) || !(u.yon === 'ust' ? k.p >= u.seviye : k.p <= u.seviye)) continue;
+    calan.add(a);
+    const el = document.createElement('div');
+    el.textContent = `Uyarı: ${k.ad} şu an ${fiyat(k.p, k.pb)}`;
+    el.onclick = () => el.remove();
+    $('#toast').append(el);
+  }
+}
+
+async function alsaydim() {
+  const f = $('#als'), id = f.id_.value, tutar = +f.tutar.value, ay = f.ay.value, sonuc = $('#als-sonuc');
+  if (!(tutar > 0) || !ay) return sonuc.textContent = 'Tutar ve tarih girin.';
+  const pb = PB_ENDEKS[id] || veri.items[id].pb;
+  const s = await uzunSeri(id), usd = await uzunSeri('usdtry'), egp = await uzunSeri('egptry');
+  const bul = d => d.find(x => x[0] === ay)?.[1];
+  const f0 = pb === 'USD' ? bul(usd) : pb === 'EGP' ? bul(egp) : 1, p0 = bul(s);
+  if (!p0 || !f0) return sonuc.textContent = `Bu tarih için veri yok. Veri başlangıcı: ${s[0] ? tarih(s[0][0]) : '—'}`;
+  const bugun = tutar / (p0 * f0) * kalem(id).p * kur(pb);
+  let h = `${tarih(ay)} ayında ${sayi(tutar, 0)} ₺ ile alsaydınız bugün yaklaşık <b class="${bugun >= tutar ? 'up' : 'down'}">${sayi(bugun, 0)} ₺</b> ederdi.`;
+  const c = tufe.TR, yil = +ay.slice(0, 4);
+  if (c && c[yil]) {
+    const son = Math.max(...Object.keys(c).map(Number));
+    if (son > yil) h += `<br>Karşılaştırma: ${yil} yılındaki ${sayi(tutar, 0)} ₺, Türkiye enflasyonuna göre ${son} yılında ${sayi(tutar * c[son] / c[yil], 0)} ₺ eder.`;
+  }
+  if (yil < 2005) h += '<br>Buradaki ₺ bugünkü yeni TL’dir (1 yeni TL = 1.000.000 eski TL); eski yıllarda bu çok büyük bir paraydı.';
+  sonuc.innerHTML = h + '<br>Temettü, vergi ve komisyon hesaba katılmaz. Geçmiş getiri geleceği göstermez.';
+}
+
+function ozelSayfa() {
+  const o = ozelHesap(), ids = alinabilir();
+  return `<p class="not block">${ikon('user')} Bu sayfadaki bilgiler yalnız bu cihazda ve bu tarayıcıda saklanır, internete gönderilmez. Şifreli giriş henüz yok: cihazı kullanan herkes görebilir.</p>
+  <div class="card block"><h2>Param nerede?</h2>${dagilim()}
+   <div class="kaydir"><table>${o.satir.map((s, i) => `<tr><td>${esc(s.k.ad)}</td><td>${sayi(s.x.adet, 6)} adet</td><td>${sayi(s.deger, 0)} ₺</td><td class="${s.deger >= s.x.odenen ? 'up' : 'down'}">${yuzde((s.deger / s.x.odenen - 1) * 100)}</td><td><button data-psil="${i}">Sil</button></td></tr>`).join('')}</table></div>
+   <form id="ekle" class="form"><select name="id_" aria-label="Ne aldınız">${secenek(ids)}</select><input name="adet" type="number" step="any" min="0" placeholder="Adet / gram" required><input name="odenen" type="number" step="any" min="0" placeholder="Toplam ödenen (₺)" required><button class="ana">Ekle</button></form></div>
+  <div class="card block"><h2>Geçmişte alsaydım?</h2>
+   <form id="als" class="form"><input name="tutar" type="number" min="1" value="100000" aria-label="Tutar (₺)"><select name="id_" aria-label="Ne alsaydım">${secenek(ids.filter(i => i !== 'egx30'))}</select><input name="ay" type="month" min="1970-01" value="${new Date().getFullYear() - 5}-01" aria-label="Ne zaman"><button class="ana">Hesapla</button></form>
+   <p id="als-sonuc" class="not"></p></div>
+  <div class="card block"><h2>Fiyat uyarılarım</h2>${uyarilar(true)}
+   <form id="uyar" class="form"><select name="id_" aria-label="Fiyat">${secenek(Object.keys(veri.items))}</select><select name="yon" aria-label="Yön"><option value="alt">altına inerse</option><option value="ust">üstüne çıkarsa</option></select><input name="seviye" type="number" step="any" min="0" placeholder="Fiyat" required><button class="ana">Uyarı ekle</button></form>
+   <p class="not">Uyarılar yalnız site açıkken çalışır.</p></div>
+  <div class="card"><h2>Yedek</h2><div class="form"><button id="indir">Yedeği indir</button><button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></div></div>`;
+}
+
+/* ---------- çizim ---------- */
+const IZLE = ['eurtry', 'usdegp', 'ons', 'sp500', 'egx30', 'eth'];
+function ciz() {
+  const s = sayfa();
+  $('#menu').innerHTML = `<div class="logo"><i>${ikon('stock')}</i>Finans</div>` + Object.entries(SAYFA).map(([k, v]) => `<a href="#${k}" class="${k === s ? 'on' : ''} ${k === 'ozel' ? 'sep' : ''}">${ikon(v[2])}${v[0]}</a>`).join('');
+  $('#baslik').textContent = SAYFA[s][1];
+  if (!veri.t) return;
+  $('#guncel').textContent = `Fiyat dosyası: ${zaman(veri.t)}${Date.now() / 1000 - veri.t > 3600 ? ' — güncel değil!' : ''}`;
+  const ic = $('#icerik');
+  if (s === 'ozet') {
+    secili.ozet ||= 'gramaltin';
+    ic.innerHTML = `<section class="cards">${['bist100', 'gramaltin', 'usdtry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
+     <section class="grid"><div class="card" id="grafik"></div><div class="card"><h2>Takip listem</h2><table>${IZLE.map(i => { const k = kalem(i); return k ? `<tr><td>${k.ad}</td><td>${fiyat(k.p, k.pb)}</td><td>${degisim(k.ch)}</td></tr>` : ''; }).join('')}</table></div></section>
+     <section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>`;
+  } else if (s === 'ozel') {
+    ic.innerHTML = ozelSayfa();
+  } else {
+    const ids = Object.keys(veri.items).filter(i => veri.items[i].grup === s);
+    if (!ids.includes(secili[s])) secili[s] = ids[0];
+    ic.innerHTML = `<section class="cards liste">${ids.map(i => kart(i, true)).join('')}</section><div class="card" id="grafik"></div>
+     ${s === 'fon' ? '<p class="not">Bunlar ABD’de işlem gören fonlardır. Türkiye fonları (TEFAS) otomatik veri alımına izin vermediği için henüz eklenemedi.</p>' : ''}`;
+  }
+  grafik(secili[s]);
+}
+// Otomatik yenilemede form dolduran kişinin yazdıkları silinmesin.
+function tazele() {
+  uyariKontrol();
+  if (sayfa() !== 'ozel') ciz();
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  if (!t) return;
+  if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  else if (t.dataset.ar) { aralik = t.dataset.ar; grafik(secili[sayfa()]); }
+  else if (t.dataset.psil) { if (!confirm('Bu kayıt silinsin mi?')) return; const l = oku('portfoy', []).filter(x => veri.items[x.id]); l.splice(+t.dataset.psil, 1); yaz('portfoy', l); ciz(); }
+  else if (t.dataset.usil) { const l = oku('uyari', []); l.splice(+t.dataset.usil, 1); yaz('uyari', l); ciz(); }
+  else if (t.id === 'yukle') $('#dosya').click();
+  else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ portfoy: oku('portfoy', []), uyari: oku('uyari', []) })], { type: 'application/json' }));
+    a.download = 'finans_yedek.json';
+    a.click();
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-sec],[data-ar]')) e.target.click(); });
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'als') return alsaydim();
+  if (f.id === 'ekle' && +f.adet.value > 0 && +f.odenen.value > 0) yaz('portfoy', [...oku('portfoy', []), { id: f.id_.value, adet: +f.adet.value, odenen: +f.odenen.value }]);
+  if (f.id === 'uyar' && +f.seviye.value > 0) yaz('uyari', [...oku('uyari', []), { id: f.id_.value, yon: f.yon.value, seviye: +f.seviye.value }]);
+  ciz(); uyariKontrol();
+});
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'dosya' || !e.target.files[0]) return;
+  try {
+    const y = JSON.parse(await e.target.files[0].text());
+    const p = y.portfoy.filter(x => typeof x.id === 'string' && x.adet > 0 && x.odenen > 0);
+    const u = y.uyari.filter(x => typeof x.id === 'string' && x.id in veri.items && x.seviye > 0);
+    if (!confirm('Bu cihazdaki kayıtların yerine yedek yüklensin mi?')) return;
+    yaz('portfoy', p); yaz('uyari', u); ciz();
+  } catch (err) { alert('Bu dosya okunamadı.'); }
+});
+addEventListener('hashchange', () => { ciz(); scrollTo(0, 0); });
+
+async function yukle() {
+  try {
+    const r = await fetch('veri/son.json', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const yeni = await r.json();
+    if (yeni.t !== veri.t) { gecmis = {}; veri = yeni; return true; }
+  } catch (e) { if (!veri.t) $('#guncel').textContent = 'Veriler alınamadı. İnternet bağlantısını kontrol edin.'; }
+  return false;
+}
+async function kriptoCanli() {
+  try {
+    const r = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(Object.values(BINANCE))));
+    const l = await r.json(), t = Math.floor(Date.now() / 1000);
+    for (const [id, s] of Object.entries(BINANCE)) {
+      const x = l.find(y => y.symbol === s);
+      if (x) canli[id] = { p: +x.lastPrice, ch: +(+x.priceChangePercent).toFixed(2), t, kaynak: 'Binance (anlık, son 24 saat değişimi)' };
+    }
+    return true;
+  } catch (e) { for (const id in BINANCE) delete canli[id]; return false; }
+}
+
+(async () => {
+  ciz();
+  await Promise.all([yukle(), fetch('veri/tufe.json').then(r => r.json()).then(j => tufe = j).catch(() => {}), kriptoCanli()]);
+  ciz(); uyariKontrol();
+  // Grafik üzerinde gezinirken sayfa yeniden çizilmesin.
+  setInterval(async () => { if (!document.hidden && await kriptoCanli() && ['kripto', 'ozet'].includes(sayfa()) && !document.querySelector('.kutu:hover')) tazele(); }, 15000);
+  setInterval(async () => { if (await yukle()) tazele(); }, 60000);
+})();
