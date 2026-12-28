@@ -161,6 +161,34 @@ const aylik = d => [...new Map(d.map(x => [x[0].slice(0, 7), x[1]]))];
 // eski seri, yeni serinin başladığı aydan öncesini tamamlar
 const birlestir = (eski, yeni) => yeni.length ? [...eski.filter(x => x[0] < yeni[0][0]), ...yeni] : eski;
 
+// Borsa İstanbul'daki bütün hisseler (liste: bist-liste.json). Özet veri/bist.json, geçmiş veri/bist/KOD.json
+async function bistTum() {
+  const liste = JSON.parse(fs.readFileSync('bist-liste.json'));
+  const eski = fs.existsSync('veri/bist.json') ? JSON.parse(fs.readFileSync('veri/bist.json')) : {};
+  fs.mkdirSync('veri/bist', { recursive: true });
+  const once = g => new Date(Date.now() - g * 864e5).toISOString().slice(0, 10);
+  const out = {}, sira = [...liste];
+  let alinan = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let x; (x = sira.shift());) {
+      const [kod, tam] = x;
+      const yil = await yahoo(kod + '.IS', 'range=1y&interval=1d');
+      if (!yil || !yil.d.length) { if (eski[kod]) out[kod] = eski[kod]; continue; }
+      const tumu = await yahoo(kod + '.IS', 'period1=0&period2=2000000000&interval=1mo');
+      const g = temizle(yil.d.map(y => [y[2], yuvar(y[1])])), m = yil.meta;
+      const p = yuvar(m.regularMarketPrice ?? g.at(-1)[1]);
+      const zg = gun((m.regularMarketTime || 0) + (m.gmtoffset || 0));
+      const yuzdesi = o => o ? +((p / o - 1) * 100).toFixed(2) : null;
+      const bul = gunSay => { const h = once(gunSay); return ([...g].reverse().find(y => y[0] <= h) || (g[0][0] <= once(gunSay - 10) ? g[0] : null))?.[1]; };
+      out[kod] = { tam, p, ch: yuzdesi([...g].reverse().find(y => y[0] < zg)?.[1]), t: m.regularMarketTime, r: [7, 30, 91, 182, 365].map(n => yuzdesi(bul(n))) };
+      fs.writeFileSync(`veri/bist/${kod}.json`, JSON.stringify({ g, u: tumu ? temizle(aylik(tumu.d.map(y => [y[2], yuvar(y[1])]))) : [] }));
+      alinan++;
+    }
+  }));
+  console.log('BIST', alinan, '/', liste.length);
+  if (alinan >= liste.length * 0.5) fs.writeFileSync('veri/bist.json', JSON.stringify(out));
+}
+
 async function kurYillik(ulke) {
   const j = await al(`https://api.worldbank.org/v2/country/${ulke}/indicator/PA.NUS.FCRF?format=json&per_page=100&date=1970:2026`);
   const out = [];
@@ -225,6 +253,7 @@ async function tufe() {
     ['cumhuriyet', 'Cumhuriyet altını', 7.216 * 0.916], ['gram22', '22 ayar (gram)', 0.916], ['gram14', '14 ayar (gram)', 0.585]])
     hesapla(id, ad, 'altin', 'TRY', 'gramaltin', 'gramaltin', x => x * kat, a => a);
   hesapla('gramgumus', 'Gram gümüş', 'altin', 'TRY', 'onsgumus', 'usdtry', (o, k) => o / OZ * k, (a, b) => a * b);
+  hesapla('kilogumus', 'Kilo gümüş', 'altin', 'TRY', 'gramgumus', 'gramgumus', x => x * 1000, a => a);
   hesapla('gramegp', 'Gram altın (Mısır lirası)', 'altin', 'EGP', 'ons', 'usdegp', (o, k) => o / OZ * k, (a, b) => a * b);
   hesapla('egptry', 'Mısır lirası / TL', 'doviz', 'TRY', 'usdtry', 'usdegp', (t, e) => t / e, (a, b) => a / b);
 
@@ -238,5 +267,6 @@ async function tufe() {
   }
   const t = await tufe();
   if (Object.keys(t).length) fs.writeFileSync('veri/tufe.json', JSON.stringify(t));
+  await bistTum();
   fs.writeFileSync('veri/son.json', JSON.stringify({ t: Math.floor(Date.now() / 1000), items }));
 })();

@@ -164,3 +164,4 @@ input,select,button,.field,.stats div{background:#f0f3fa;border-color:#e0e3eb;co
 /* Logo yazısı beyaz: menü ve alt bilgi koyu kalır */
 nav{background:#131722;--tx:#fff;--mut:#9598a1;border-color:#131722}nav a.on{background:#2a2e39;color:#fff}
 footer{background:#131722;--tx:#fff;--mut:#9598a1;--gold:#fff;--line:#2a2e39;border-radius:14px;padding:20px;color:var(--mut)}.grup{border-top-color:#2a2e39;color:#fff}
+main,#icerik,#grafik,.bas-h>div{min-width:0;max-width:100%}.bas-h h2{overflow-wrap:anywhere}@media(max-width:760px){main{overflow-x:hidden}}

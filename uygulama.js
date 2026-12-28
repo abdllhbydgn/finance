@@ -9,9 +9,9 @@ const METIN = {
     <h2>Ne yapmaz?</h2><p>Alım satım yapmaz, para tutmaz ve yatırım tavsiyesi vermez.</p>`],
   gizlilik: ['KVKK ve Gizlilik', `<p>Sorumlu: NSCS. Başvuru için aşağıdaki iletişim adreslerini kullanabilirsiniz.</p>
     <h2>Hangi bilgiler tutulur?</h2><p>Üyelik ve form yoktur. “Bana Özel” bölümüne yazdığınız birikim ve uyarılar yalnız kendi cihazınızın tarayıcısında saklanır; bize gönderilmez. Bu bilgileri göremeyiz.</p>
-    <h2>Başka kimlerle bağlantı kurulur?</h2><p>Site GitHub Pages üzerinde barınır; sayfayı açtığınızda barındırma hizmeti IP adresiniz gibi teknik bilgileri kaydedebilir. Anlık kripto fiyatları tarayıcınızdan doğrudan Binance’e istek gönderilerek alınır; Binance de IP adresinizi görür. Hisse sayfasındaki tablo TradingView’den yüklenir; TradingView IP adresinizi görür ve kendi kurallarına göre çerez kullanabilir.</p>
+    <h2>Başka kimlerle bağlantı kurulur?</h2><p>Site GitHub Pages üzerinde barınır; sayfayı açtığınızda barındırma hizmeti IP adresiniz gibi teknik bilgileri kaydedebilir. Anlık kripto fiyatları tarayıcınızdan doğrudan Binance’e istek gönderilerek alınır; Binance de IP adresinizi görür.</p>
     <h2>Haklarınız</h2><p>6698 sayılı KVKK’nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme haklarınız vardır. Cihazınızdaki kayıtları tarayıcının site verilerini temizleyerek siz de silebilirsiniz.</p>`],
-  cerez: ['Çerezler', '<p>Sitenin kendisi çerez, reklam veya ziyaretçi izleme aracı kullanmaz. Girdiğiniz bilgiler tarayıcınızın yerel hafızasında tutulur.</p><p>Yalnız Hisse sayfasındaki tablo TradingView’den gelir; TradingView kendi kurallarına göre çerez kullanabilir.</p>'],
+  cerez: ['Çerezler', '<p>Sitenin kendisi çerez, reklam veya ziyaretçi izleme aracı kullanmaz. Girdiğiniz bilgiler tarayıcınızın yerel hafızasında tutulur.</p>'],
   sartlar: ['Yasal Uyarı', `<p>Buradaki bilgiler yalnız bilgilendirme içindir, yatırım danışmanlığı kapsamında değildir. Alım satım kararı ve riski size aittir.</p>
     <p>Fiyatlar ücretsiz üçüncü taraf kaynaklardan alınır; gecikmeli, eksik veya hatalı olabilir. İşlem yapmadan önce fiyatı bankanızdan veya aracı kurumunuzdan doğrulayın. Geçmiş getiri geleceği göstermez.</p>`],
   iletisim: ['İletişim', `<h2>E-posta</h2><p>${POSTA}</p><h2>Telefon</h2><p>${TELEFON}</p>`],
@@ -41,10 +41,20 @@ const degisim = c => c == null ? '<span class="sub">—</span>' : `<span class="
 const zaman = t => new Date(t * 1000).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const tarih = s => s.split('-').reverse().join('.');
 const ikon = i => `<svg class="ic"><use href="#i-${i}"/></svg>`;
-const kalem = id => veri.items[id] && { ...veri.items[id], ...canli[id] };
+// Borsa İstanbul'un geri kalan hisseleri ayrı dosyadan gelir; geçmişi ancak gerekince indirilir.
+let ekler = {};
+const KOD_ID = { THYAO: 'thy', ASELS: 'aselsan', GARAN: 'garanti' };
+const bul = id => veri.items[id] || ekler[id];
+const kalem = id => bul(id) && { ...bul(id), ...canli[id] };
+function ekYukle(id) {
+  const k = ekler[id];
+  if (!k) return Promise.resolve();
+  return k.istek ||= fetch(`veri/bist/${k.ek}.json`).then(r => r.ok ? r.json() : Promise.reject()).then(j => { k.g.push(...j.g); k.u = j.u; }).catch(() => { k.istek = null; });
+}
 const sayfa = () => SAYFA[location.hash.slice(1)] || METIN[location.hash.slice(1)] ? location.hash.slice(1) : 'ozet';
 
 async function uzunSeri(id) {
+  if (ekler[id]) return ekler[id].u || [];
   if (!(id in gecmis)) gecmis[id] = await fetch(`veri/g/${id}.json`).then(r => r.ok ? r.json() : []).catch(() => []);
   return gecmis[id];
 }
@@ -54,6 +64,7 @@ const sonEkle = (d, k) => {
   return d.length && d.at(-1)[0].length === 10 && gun > d.at(-1)[0] ? [...d, [gun, k.p]] : d;
 };
 async function seri(id, ar) {
+  await ekYukle(id);
   const k = kalem(id), gunSay = ARALIK.find(a => a[0] === ar)[1];
   if (ar === '1G') return k.i.length > 1 ? k.i.map(x => [zaman(x[0]), x[1]]) : k.g.slice(-2);
   if (gunSay <= 366 && ar !== '5Y' && ar !== '10Y' && ar !== '50Y') {
@@ -121,11 +132,11 @@ async function grafik(id) {
   const pts = cizgi(d, '', 600, 200, log);
   const fk = d.length > 1 ? d.at(-1)[1] - d[0][1] : 0, onceki = k.ch == null ? null : k.p / (1 + k.ch / 100), tl = k.ch == null ? 0 : k.p - onceki;
   const renk = (ar === '1G' ? tl : fk) >= 0 ? '#089981' : '#f23645';
-  const kod = ({ thy: 'THYAO', aselsan: 'ASELS', garanti: 'GARAN', ktlev: 'KTLEV', bist100: 'XU100', bist30: 'XU030' })[id] || id.toUpperCase();
+  const kod = k.ek || ({ thy: 'THYAO', aselsan: 'ASELS', garanti: 'GARAN', ktlev: 'KTLEV', bist100: 'XU100', bist30: 'XU030' })[id] || id.toUpperCase();
   const ys = d.map(x => log ? Math.log(x[1]) : x[1]), mn = Math.min(...ys), gen = Math.max(...ys) - mn || 1;
   const yer = v => 197 - ((log ? Math.log(v) : v) - mn) / gen * 194;
   const cizgiVar = ar === '1G' && onceki && yer(onceki) > 0 && yer(onceki) < 200;
-  kutu.innerHTML = `<div class="bas-h"><span class="rozet">${kod.slice(0, 2)}</span><div><h2>${k.ad}</h2><p><em>${kod}</em>${k.pb === 'TRY' || k.pb === 'puan' ? '<em>BIST</em>' : ''}</p>
+  kutu.innerHTML = `<div class="bas-h"><span class="rozet">${kod.slice(0, 2)}</span><div><h2>${esc(k.tam || k.ad)}</h2><p><em>${kod}</em>${k.pb === 'TRY' || k.pb === 'puan' ? '<em>BIST</em>' : ''}</p>
      <div class="fy"><b>${fiyat(k.p, k.pb)}</b>${k.ch == null ? '' : `<span class="${tl >= 0 ? 'up' : 'down'}">${tl >= 0 ? '+' : '−'}${sayi(Math.abs(tl), 2)}  ${yuzde(k.ch)}</span>`}</div>
      <p class="sub">${zaman(k.t)} tarihindeki fiyat</p></div></div><div class="ranges">${ARALIK.map(a => `<b data-ar="${a[0]}" tabindex="0" class="${a[0] === ar ? 'on' : ''}">${a[0]}</b>`).join('')}</div></div>
    ${d.length > 1 ? `<div class="tip">${fiyat(d.at(-1)[1], k.pb)}</div>
@@ -146,14 +157,14 @@ async function grafik(id) {
 /* ---------- dönem getirileri ---------- */
 // Kart olarak yalnız öne çıkanlar; tamamı aşağıdaki aranabilir listede
 const ONE_CIKAN = { hisse: ['thy', 'aselsan', 'garanti', 'ktlev', 'akbnk', 'kchol', 'tuprs', 'eregl'], fon: ['spy', 'qqq', 'vt', 'gld', 'gldtr', 'zpx30'] };
-const ALTIN_SIRA = ['gramaltin', 'ceyrek', 'yarim', 'tam', 'cumhuriyet', 'gram22', 'gram14', 'gramegp', 'ons', 'gramgumus', 'onsgumus'];
+const ALTIN_SIRA = ['gramaltin', 'ceyrek', 'yarim', 'tam', 'cumhuriyet', 'gram22', 'gram14', 'gramegp', 'ons', 'gramgumus', 'kilogumus', 'onsgumus'];
 let ara = '';
 const kucuk = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
 const ARAMALI = { hisse: 'Hisse ara (ad veya kod)', fon: 'Fon ara (ad veya kod)', kripto: 'Bitcoin veya token ara' };
 // Kayıt adı borsa kodundan farklı olanlar
 const KOD = { thy: 'thyao', aselsan: 'asels', garanti: 'garan', ktlev: 'katilimevi', apple: 'aapl', microsoft: 'msft' };
 const sade = t => kucuk(t).replace(/[çğöşü]/g, c => ({ ç: 'c', ğ: 'g', ö: 'o', ş: 's', ü: 'u' })[c]);
-const uyar = id => sade(id + ' ' + (KOD[id] || '') + ' ' + veri.items[id].ad).includes(sade(ara.trim()));
+const uyar = id => sade(id + ' ' + (KOD[id] || '') + ' ' + bul(id).ad + ' ' + (bul(id).tam || '')).includes(sade(ara.trim()));
 // İki yazı arasında kaç harf değişiklik gerektiği
 const fark = (a, b) => {
   let o = [...Array(b.length + 1).keys()];
@@ -164,12 +175,12 @@ const fark = (a, b) => {
 const eslesen = ids => {
   const tam = ids.filter(uyar), q = sade(ara.trim());
   if (tam.length || q.length < 4) return { liste: tam, yakin: false };
-  const liste = ids.map(id => [id, Math.min(...[id, KOD[id], veri.items[id].ad].filter(Boolean).map(t => fark(q, sade(t))))])
+  const liste = ids.map(id => [id, Math.min(...[id, KOD[id], bul(id).ad].filter(Boolean).map(t => fark(q, sade(t))))])
     .filter(x => x[1] <= Math.min(3, Math.floor(q.length / 2))).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
   return { liste, yakin: liste.length > 0 };
 };
 // Hisse sayfasında borsa endeksleri (puan) gösterilmez, yalnız hisseler.
-const grupta = s => Object.keys(veri.items).filter(i => veri.items[i].grup === s && !(s === 'hisse' && veri.items[i].pb === 'puan'));
+const grupta = s => [...Object.keys(veri.items), ...Object.keys(ekler)].filter(i => bul(i).grup === s && !(s === 'hisse' && bul(i).pb === 'puan'));
 const sayfaKartlari = s => {
   const ids = grupta(s);
   if (ara.trim()) return eslesen(ids).liste.slice(0, 12);
@@ -185,7 +196,7 @@ function aramaGoster(s) {
   if (!aramaKutu) {
     aramaKutu = Object.assign(document.createElement('div'), { id: 'arama', className: 'block', hidden: true });
     aramaKutu.innerHTML = '<input id="ara" type="search" autocomplete="off"><p class="not" role="status"></p>';
-    $('#tum').before(aramaKutu);
+    $('#icerik').before(aramaKutu);
   }
   const kutu = $('#ara');
   if (aramaKutu.dataset.sayfa !== s) { aramaKutu.dataset.sayfa = s; ara = ''; kutu.value = ''; aramaKutu.querySelector('p').textContent = ''; }
@@ -198,10 +209,11 @@ function aramaYap() {
   const bulunan = sayfaKartlari(s);
   // Bulunan ilk kaydın grafiği kendiliğinden açılır.
   if (ara.trim() && bulunan.length) { secili[s] = bulunan[0]; grafik(secili[s]); }
-  $('.cards.liste').innerHTML = bulunan.map(i => kart(i, true)).join('');
-  aramaKutu.querySelector('p').textContent = ara.trim() && eslesen(grupta(s)).yakin ? 'Tam eşleşme yok, en yakınını gösteriyorum.' : ara.trim() && !bulunan.length ? 'Bulunamadı.' + (s === 'hisse' ? ' Aşağıdaki "Tüm hisseler" tablosuna bakın.' : '') : '';
+  const ciz2 = () => { $('.cards.liste').innerHTML = bulunan.map(i => kart(i, true)).join(''); };
+  ciz2();
+  Promise.all(bulunan.map(ekYukle)).then(() => { if (sayfaKartlari(s).join() === bulunan.join() && sayfa() === s) ciz2(); });
+  aramaKutu.querySelector('p').textContent = ara.trim() && eslesen(grupta(s)).yakin ? 'Tam eşleşme yok, en yakınını gösteriyorum.' : ara.trim() && !bulunan.length ? 'Bulunamadı.'  : '';
   // Arama sürerken sonuçlar en üstte görünsün diye büyük tablo gizlenir.
-  tumHisseGoster(s === 'hisse' && !(ara.trim() && bulunan.length));
   suz();
 }
 const DONEM = ['Günlük', 'Haftalık', 'Aylık', '3 Ay', '6 Ay', 'Yıllık'];
@@ -215,6 +227,7 @@ function donemGetiri(k, ay) {
 }
 // Sıra DONEM ile aynı: günlük, haftalık, sonra ay sayısı
 function getiri(k, i) {
+  if (k.r && i > 0) return k.r[i - 1];
   if (i === 0) return k.ch ?? null;
   if (i === 1) {
     const once = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
@@ -478,28 +491,6 @@ function cevirHesapla() {
     ? `${sayi(tutar, 2)} ${PARA[f.den.value][1]} = <b>${sayi(tutar * a / b, 2)} ${PARA[f.e.value][1]}</b>` : 'Tutar girin.';
 }
 
-/* ---------- tüm hisseler (TradingView'in hazır tablosu) ---------- */
-// Tablo #icerik dışında durur; fiyatlar yenilenirken yeniden yüklenmez.
-const PIYASA = { turkey: 'Türkiye', egypt: 'Mısır', america: 'ABD' };
-const SIRA = { general: 'Tümü', top_gainers: 'En çok yükselen', top_losers: 'En çok düşen' };
-let piyasa = 'turkey', siralama = 'general', tumHazir = false;
-function tumHisseGoster(acik) {
-  const kutu = $('#tum');
-  kutu.hidden = !acik;
-  if (acik && !tumHazir) tumHisseCiz();
-}
-function tumHisseCiz() {
-  tumHazir = true;
-  const dugme = (liste, ad, secili) => `<div class="secim">${Object.entries(liste).map(([k, v]) => `<button data-${ad}="${k}" class="${k === secili ? 'ana' : ''}">${v}</button>`).join('')}</div>`;
-  $('#tum').innerHTML = `<div class="card block"><h2>Tüm hisseler</h2>${dugme(PIYASA, 'piyasa', piyasa)}${dugme(SIRA, 'liste', siralama)}
-    <div class="tv"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div>
-    <p class="not">Tablo <a href="https://tr.tradingview.com/" target="_blank" rel="noopener">TradingView</a> tarafından sağlanır; yüklenmesi biraz sürebilir. Sütun başlığına basınca sıralar, yana kaydırınca dönem getirileri görünür. Türkiye’de haftalık ve 1 aylık sütunlar boş gelir.</p></div>`;
-  const sc = document.createElement('script');
-  sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-screener.js';
-  sc.async = true;
-  sc.textContent = JSON.stringify({ width: '100%', height: '100%', market: piyasa, defaultScreen: siralama, defaultColumn: 'performance', showToolbar: true, colorTheme: 'light', locale: 'tr', isTransparent: true });
-  $('#tum .tradingview-widget-container').append(sc);
-}
 
 /* ---------- çizim ---------- */
 const IZLE = ['eurtry', 'usdegp', 'ons', 'sp500', 'egx30', 'eth'];
@@ -509,7 +500,6 @@ function ciz() {
   $('#baslik').textContent = s === 'ozel' && !acik() ? 'Admin Girişi' : SAYFA[s]?.[1] || METIN[s][0];
   $('#admin').innerHTML = `${ikon('user')}${acik() ? 'Çıkış' : 'Admin girişi'}`;
   aramaGoster(s);
-  tumHisseGoster(s === 'hisse' && !(ara.trim() && veri.t && sayfaKartlari(s).length));
   cevirGoster(s === 'ozet');
   if (METIN[s]) { $('#guncel').textContent = ''; $('#icerik').innerHTML = `<div class="card metin">${METIN[s][1]}</div>`; return; }
   if (!veri.t) return;
@@ -533,7 +523,7 @@ function ciz() {
     if (sekme === 'karsi') karsilastir();
   } else {
     const bist = s === 'bist';
-    const ids = bist ? grupta('hisse').filter(i => veri.items[i].pb === 'TRY') : grupta(s);
+    const ids = bist ? grupta('hisse').filter(i => bul(i).pb === 'TRY') : grupta(s);
     if (s === 'altin') ids.sort((a, b) => ALTIN_SIRA.indexOf(a) - ALTIN_SIRA.indexOf(b));
     const kartlar = bist ? ['bist100', 'bist30'] : sayfaKartlari(s);
     const kaydir = $('.uzun')?.scrollTop || 0;
@@ -562,14 +552,12 @@ function cikis() {
 $('#admin').onclick = () => acik() ? cikis() : location.hash = 'ozel';
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('#kilitle,[data-vade],[data-yil],[data-sekme],[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('#kilitle,[data-vade],[data-yil],[data-sekme],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
   if (t.id === 'kilitle') cikis();
   else if (t.dataset.vade) { vade = +t.dataset.vade; tahmin(); }
   else if (t.dataset.yil) { yil = +t.dataset.yil; ciz(); }
   else if (t.dataset.sekme) { sekme = t.dataset.sekme; ciz(); }
-  else if (t.dataset.piyasa) { piyasa = t.dataset.piyasa; tumHisseCiz(); }
-  else if (t.dataset.liste) { siralama = t.dataset.liste; tumHisseCiz(); }
   else if (t.dataset.kd) { kartDonem = +t.dataset.kd; ciz(); }
   else if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; aralik = ['1G', '1H', '1A', '3A', '6A', '1Y'][s]; ciz(); }
   else if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
@@ -619,7 +607,17 @@ async function yukle() {
     const r = await fetch('veri/son.json', { cache: 'no-store' });
     if (!r.ok) throw 0;
     const yeni = await r.json();
-    if (yeni.t !== veri.t) { gecmis = {}; veri = yeni; return true; }
+    if (yeni.t !== veri.t) {
+      const b = await fetch('veri/bist.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      const yeniEk = {};
+      for (const [kod, x] of Object.entries(b)) {
+        let id = KOD_ID[kod] || kod.toLowerCase();
+        if (yeni.items[id]?.grup === 'hisse') { yeni.items[id].tam = x.tam; continue; }
+        if (yeni.items[id]) id = 'h_' + id;
+        yeniEk[id] = { ...x, ek: kod, ad: kod, grup: 'hisse', pb: 'TRY', g: [], i: [] };
+      }
+      gecmis = {}; ekler = yeniEk; veri = yeni; return true;
+    }
   } catch (e) { if (!veri.t) $('#guncel').textContent = 'Veriler alınamadı. İnternet bağlantısını kontrol edin.'; }
   return false;
 }
@@ -654,6 +652,3 @@ document.addEventListener('click', e => { if (e.target.closest('[data-bas]')) sc
 
 // Alt bilgideki sayfa linki: aynı sayfadayken de basılınca yazı görünsün diye en üste çıkar.
 document.addEventListener('click', e => { if (e.target.closest('footer a[href^="#"]')) scrollTo(0, 0); });
-
-// Seçili hissenin grafiği üstte kalsın diye büyük tablo sayfanın altında durur.
-$('#icerik').after($('#tum'));
