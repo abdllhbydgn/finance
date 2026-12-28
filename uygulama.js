@@ -22,7 +22,7 @@ document.getElementById('altbilgi').innerHTML = `<div class="ab-ust"><div><a cla
   <div><b>İletişim</b><p>${POSTA}</p><p>${TELEFON}</p></div></div>
   <p class="ab-alt">© 2026 NSCS · Bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</p>${GRUP}`;
 const SAYFA = {
-  ozet: ['Özet', 'Piyasa Özeti', 'home'], hisse: ['Hisse', 'Hisse Senetleri', 'stock'], altin: ['Altın', 'Altın ve Gümüş', 'gold'],
+  ozet: ['Özet', 'Piyasa Özeti', 'home'], bist: ['BIST', 'Borsa İstanbul', 'bist'], hisse: ['Hisse', 'Hisse Senetleri', 'stock'], altin: ['Altın', 'Altın ve Gümüş', 'gold'],
   doviz: ['Döviz', 'Döviz', 'fx'], fon: ['Fonlar', 'Fonlar', 'fund'], kripto: ['Kripto', 'Bitcoin ve Tokenler', 'btc'], ozel: ['Bana Özel', 'Bana Özel', 'user'],
 };
 const BINANCE = { btc: 'BTCUSDT', eth: 'ETHUSDT', bnb: 'BNBUSDT', sol: 'SOLUSDT', xrp: 'XRPUSDT', ada: 'ADAUSDT', doge: 'DOGEUSDT', avax: 'AVAXUSDT' };
@@ -524,11 +524,12 @@ function ciz() {
     }
     if (sekme === 'karsi') karsilastir();
   } else {
-    const ids = grupta(s);
+    const bist = s === 'bist';
+    const ids = bist ? grupta('hisse').filter(i => veri.items[i].pb === 'TRY') : grupta(s);
     if (s === 'altin') ids.sort((a, b) => ALTIN_SIRA.indexOf(a) - ALTIN_SIRA.indexOf(b));
-    const kartlar = sayfaKartlari(s);
+    const kartlar = bist ? ['bist100', 'bist30'] : sayfaKartlari(s);
     const kaydir = $('.uzun')?.scrollTop || 0;
-    if (!ids.includes(secili[s])) secili[s] = ids[0];
+    if (!ids.includes(secili[s]) && !kartlar.includes(secili[s])) secili[s] = bist ? kartlar[0] : ids[0];
     ic.innerHTML = `${filtre()}<section class="cards liste">${kartlar.map(i => kart(i, true)).join('')}</section>${donemTablo(ids)}<div class="card" id="grafik"></div>
      ${s === 'fon' ? '<p class="not">Borsada işlem gören fonlardır (Türkiye BYF ve ABD). TEFAS yatırım fonları otomatik veri alımına izin vermediği için eklenemedi.</p>' : ''}`;
     if (s === 'altin') ic.insertAdjacentHTML('beforeend', '<p class="not">Çeyrek, yarım, tam, Cumhuriyet, 22 ve 14 ayar fiyatları has altın değeridir; kuyumcu fiyatı işçilik ve alış-satış farkı yüzünden daha yüksek olur.</p>');
