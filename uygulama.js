@@ -451,7 +451,7 @@ function ciz() {
   const ic = $('#icerik');
   if (s === 'ozet') {
     secili.ozet ||= 'gramaltin';
-    ic.innerHTML = `${filtre()}<section class="cards">${['bist100', 'gramaltin', 'usdtry', 'eurtry', 'egptry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
+    ic.innerHTML = `${filtre()}<section class="cards">${['bist100', 'gramaltin', 'ceyrek', 'yarim', 'ons', 'usdtry', 'eurtry', 'egptry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
      <section class="grid"><div class="card" id="grafik"></div><div class="card"><h2>Takip listem</h2><table>${IZLE.map(i => { const k = kalem(i); return k ? `<tr><td>${k.ad}</td><td>${fiyat(k.p, k.pb)}</td><td>${degisim(k.ch)}</td></tr>` : ''; }).join('')}</table></div></section>
      ${acik() ? `<section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>` : ''}`;
   } else if (s === 'ozel' && !acik()) {
