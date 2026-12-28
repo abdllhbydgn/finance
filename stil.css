@@ -111,3 +111,5 @@ nav a.logo{color:var(--tx)}
 .ab-ust a.logo{align-self:flex-start;width:max-content;padding:0 0 8px;margin:0}
 #yukari{position:fixed;right:18px;bottom:18px;z-index:30;width:46px;height:46px;border-radius:50%;border:0;background:var(--gold);color:#1a1405;font-size:24px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}#yukari[hidden]{display:none}
 @media(max-width:760px){#yukari{right:14px;bottom:84px}}
+#cevir[hidden]{display:none}.cevir{display:grid;grid-template-columns:1fr 1fr auto 1fr;gap:8px;margin-top:10px}.cevir>*{min-width:0;color-scheme:dark}.cevir-sonuc{margin-top:12px;font-size:16px}.cevir-sonuc b{font-size:26px;color:var(--gold);margin-left:4px;white-space:nowrap}
+@media(max-width:760px){.cevir{grid-template-columns:1fr auto 1fr}.cevir input{grid-column:1/-1}}

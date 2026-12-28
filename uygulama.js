@@ -302,6 +302,31 @@ function ozelSayfa() {
     <p class="not"><button id="indir">Yedeği indir</button> <button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></p></div>`;
 }
 
+/* ---------- para çevirici ---------- */
+// Kutu #icerik dışında durur; fiyatlar yenilenirken yazdığınız silinmez.
+const PARA = { TRY: ['Türk lirası', '₺'], USD: ['Dolar', '$'], EUR: ['Euro', '€'], GBP: ['Sterlin', '£'], EGP: ['Mısır lirası', 'E£'] };
+const paraTL = p => p === 'TRY' ? 1 : kalem(p.toLowerCase() + 'try')?.p;
+let cevirKutu;
+function cevirGoster(acik) {
+  if (!cevirKutu) {
+    const sec = (ad, etiket, secili) => `<select name="${ad}" aria-label="${etiket}">${Object.entries(PARA).map(([k, v]) => `<option value="${k}" ${k === secili ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>`;
+    cevirKutu = Object.assign(document.createElement('div'), { id: 'cevir', className: 'card block', hidden: true });
+    cevirKutu.innerHTML = `<h2>Para çevirici</h2><form class="cevir"><input name="tutar" type="number" step="any" min="0" value="100" aria-label="Tutar">${sec('den', 'Hangi paradan', 'USD')}<button type="button" aria-label="Yer değiştir">⇄</button>${sec('e', 'Hangi paraya', 'TRY')}</form><p class="cevir-sonuc" aria-live="polite"></p>`;
+    $('#icerik').before(cevirKutu);
+    const f = cevirKutu.querySelector('form');
+    f.onsubmit = e => e.preventDefault();
+    f.oninput = f.onchange = cevirHesapla;
+    f.querySelector('button').onclick = () => { [f.den.value, f.e.value] = [f.e.value, f.den.value]; cevirHesapla(); };
+  }
+  cevirKutu.hidden = !acik;
+  if (acik) cevirHesapla();
+}
+function cevirHesapla() {
+  const f = cevirKutu.querySelector('form'), tutar = +f.tutar.value, a = paraTL(f.den.value), b = paraTL(f.e.value);
+  cevirKutu.querySelector('.cevir-sonuc').innerHTML = a && b && tutar > 0
+    ? `${sayi(tutar, 2)} ${PARA[f.den.value][1]} = <b>${sayi(tutar * a / b, 2)} ${PARA[f.e.value][1]}</b>` : 'Tutar girin.';
+}
+
 /* ---------- tüm hisseler (TradingView'in hazır tablosu) ---------- */
 // Tablo #icerik dışında durur; fiyatlar yenilenirken yeniden yüklenmez.
 const PIYASA = { turkey: 'Türkiye', egypt: 'Mısır', america: 'ABD' };
@@ -332,13 +357,14 @@ function ciz() {
   $('#menu').innerHTML = `<a class="logo" href="#ozet" data-bas title="Ana sayfa">${MARKA}</a>` + Object.entries(SAYFA).map(([k, v]) => `<a href="#${k}" class="${k === s ? 'on' : ''} ${k === 'ozel' ? 'sep' : ''}">${ikon(v[2])}${v[0]}</a>`).join('');
   $('#baslik').textContent = SAYFA[s]?.[1] || METIN[s][0];
   tumHisseGoster(s === 'hisse');
+  cevirGoster(s === 'doviz');
   if (METIN[s]) { $('#guncel').textContent = ''; $('#icerik').innerHTML = `<div class="card metin">${METIN[s][1]}</div>`; return; }
   if (!veri.t) return;
   $('#guncel').textContent = `Fiyat dosyası: ${zaman(veri.t)}${Date.now() / 1000 - veri.t > 3600 ? ' — güncel değil!' : ''}`;
   const ic = $('#icerik');
   if (s === 'ozet') {
     secili.ozet ||= 'gramaltin';
-    ic.innerHTML = `${filtre()}<section class="cards">${['bist100', 'gramaltin', 'usdtry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
+    ic.innerHTML = `${filtre()}<section class="cards">${['bist100', 'gramaltin', 'usdtry', 'eurtry', 'egptry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
      <section class="grid"><div class="card" id="grafik"></div><div class="card"><h2>Takip listem</h2><table>${IZLE.map(i => { const k = kalem(i); return k ? `<tr><td>${k.ad}</td><td>${fiyat(k.p, k.pb)}</td><td>${degisim(k.ch)}</td></tr>` : ''; }).join('')}</table></div></section>
      <section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>`;
   } else if (s === 'ozel') {
