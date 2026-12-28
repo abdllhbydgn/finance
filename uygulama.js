@@ -137,7 +137,7 @@ async function grafik(id) {
 
 /* ---------- dönem getirileri ---------- */
 // Kart olarak yalnız öne çıkanlar; tamamı aşağıdaki aranabilir listede
-const ONE_CIKAN = { hisse: ['bist100', 'bist30', 'thy', 'aselsan', 'garanti', 'ktlev', 'sp500', 'nasdaq'], fon: ['spy', 'qqq', 'vt', 'gld', 'gldtr', 'zpx30'] };
+const ONE_CIKAN = { hisse: ['thy', 'aselsan', 'garanti', 'ktlev', 'akbnk', 'kchol', 'tuprs', 'eregl'], fon: ['spy', 'qqq', 'vt', 'gld', 'gldtr', 'zpx30'] };
 const ALTIN_SIRA = ['gramaltin', 'ceyrek', 'yarim', 'tam', 'cumhuriyet', 'gram22', 'gram14', 'gramegp', 'ons', 'gramgumus', 'onsgumus'];
 let ara = '';
 const kucuk = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
@@ -160,7 +160,8 @@ const eslesen = ids => {
     .filter(x => x[1] <= Math.min(3, Math.floor(q.length / 2))).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
   return { liste, yakin: liste.length > 0 };
 };
-const grupta = s => Object.keys(veri.items).filter(i => veri.items[i].grup === s);
+// Hisse sayfasında borsa endeksleri (puan) gösterilmez, yalnız hisseler.
+const grupta = s => Object.keys(veri.items).filter(i => veri.items[i].grup === s && !(s === 'hisse' && veri.items[i].pb === 'puan'));
 const sayfaKartlari = s => {
   const ids = grupta(s);
   if (ara.trim()) return eslesen(ids).liste.slice(0, 12);
@@ -523,7 +524,7 @@ function ciz() {
     }
     if (sekme === 'karsi') karsilastir();
   } else {
-    const ids = Object.keys(veri.items).filter(i => veri.items[i].grup === s);
+    const ids = grupta(s);
     if (s === 'altin') ids.sort((a, b) => ALTIN_SIRA.indexOf(a) - ALTIN_SIRA.indexOf(b));
     const kartlar = sayfaKartlari(s);
     const kaydir = $('.uzun')?.scrollTop || 0;
