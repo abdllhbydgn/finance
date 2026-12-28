@@ -97,6 +97,24 @@ async function grafik(id) {
   };
 }
 
+/* ---------- dönem getirileri ---------- */
+const DONEM = [['1 Ay', 1], ['3 Ay', 3], ['6 Ay', 6], ['1 Yıl', 12]];
+let sira = { s: 3, yon: -1 };
+function donemGetiri(k, ay) {
+  const t = new Date();
+  t.setMonth(t.getMonth() - ay);
+  const h = t.toISOString().slice(0, 10), tolerans = new Date(+t + 10 * 864e5).toISOString().slice(0, 10);
+  const x = [...k.g].reverse().find(y => y[0] <= h) || (k.g[0] && k.g[0][0] <= tolerans ? k.g[0] : null);
+  return x ? (k.p / x[1] - 1) * 100 : null;
+}
+function donemTablo(ids) {
+  const satir = ids.map(id => { const k = kalem(id); return { id, k, g: DONEM.map(d => donemGetiri(k, d[1])) }; })
+    .sort((a, b) => ((a.g[sira.s] ?? -1e18) - (b.g[sira.s] ?? -1e18)) * sira.yon);
+  return `<div class="card block"><h2>Dönem analizi</h2><div class="kaydir"><table class="donem"><tr><td></td>${DONEM.map((d, i) => `<td><button data-sirala="${i}" class="${sira.s === i ? 'ana' : ''}">${d[0]}${sira.s === i ? (sira.yon < 0 ? ' ▼' : ' ▲') : ''}</button></td>`).join('')}</tr>
+    ${satir.map(s => `<tr><td>${s.k.ad}<br><span class="sub">${fiyat(s.k.p, s.k.pb)}</span></td>${s.g.map(v => `<td class="${v == null ? 'sub' : v >= 0 ? 'up' : 'down'}">${v == null ? '—' : yuzde(v)}</td>`).join('')}</tr>`).join('')}</table></div>
+    <p class="not">Düğmeye basınca en çok yükselenden sıralar; tekrar basınca en çok düşenden.</p></div>`;
+}
+
 /* ---------- Bana Özel ---------- */
 const kur = pb => pb === 'USD' ? kalem('usdtry')?.p : pb === 'EGP' ? kalem('egptry')?.p : 1;
 const PB_ENDEKS = { sp500: 'USD', nasdaq: 'USD', egx30: 'EGP', bist100: 'TRY', bist30: 'TRY' };
@@ -198,7 +216,7 @@ function ciz() {
   } else {
     const ids = Object.keys(veri.items).filter(i => veri.items[i].grup === s);
     if (!ids.includes(secili[s])) secili[s] = ids[0];
-    ic.innerHTML = `<section class="cards liste">${ids.map(i => kart(i, true)).join('')}</section><div class="card" id="grafik"></div>
+    ic.innerHTML = `<section class="cards liste">${ids.map(i => kart(i, true)).join('')}</section>${donemTablo(ids)}<div class="card" id="grafik"></div>
      ${s === 'fon' ? '<p class="not">Bunlar ABD’de işlem gören fonlardır. Türkiye fonları (TEFAS) otomatik veri alımına izin vermediği için henüz eklenemedi.</p>' : ''}`;
   }
   grafik(secili[s]);
@@ -210,9 +228,10 @@ function tazele() {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
-  if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; ciz(); }
+  else if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   else if (t.dataset.ar) { aralik = t.dataset.ar; grafik(secili[sayfa()]); }
   else if (t.dataset.psil) { if (!confirm('Bu kayıt silinsin mi?')) return; const l = oku('portfoy', []).filter(x => veri.items[x.id]); l.splice(+t.dataset.psil, 1); yaz('portfoy', l); ciz(); }
   else if (t.dataset.usil) { const l = oku('uyari', []); l.splice(+t.dataset.usil, 1); yaz('uyari', l); ciz(); }
