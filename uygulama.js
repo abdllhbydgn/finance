@@ -171,7 +171,7 @@ function donemTablo(ids) {
 // Basit ekran kilidi: şifre kodda açık durmaz, yalnız özeti vardır. Sunucu olmadığı için tam güvenlik sağlamaz.
 const KILIT = { tuz: 'c1b6ef2e987b821ac8d7193db5a2bf84', ozet: 'fe7aa5fcf1eb8e677b8ead95c4355fc69263560ab19cc169af5596a136dc3672' };
 const acik = () => sessionStorage.getItem('fin_acik') === KILIT.ozet;
-const kilitEkrani = () => `<form id="kilit" class="card dar kilit">${ikon('user')}<h2>Bu bölüm şifreli</h2><input name="sifre" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre" required><button class="ana">Aç</button><p class="down" role="alert"></p></form>`;
+const kilitEkrani = () => `<form id="kilit" class="card dar kilit">${ikon('user')}<h2>Admin girişi</h2><input name="sifre" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre" required><button class="ana">Aç</button><p class="down" role="alert"></p></form>`;
 async function sifreDene(f) {
   const kod = new TextEncoder(), tuz = kod.encode(KILIT.tuz);
   const anahtar = await crypto.subtle.importKey('raw', kod.encode(f.sifre.value), 'PBKDF2', false, ['deriveBits']);
@@ -179,7 +179,7 @@ async function sifreDene(f) {
   const ozet = [...new Uint8Array(bit)].map(b => b.toString(16).padStart(2, '0')).join('');
   if (ozet !== KILIT.ozet) { f.querySelector('p').textContent = 'Şifre yanlış.'; f.sifre.select(); return; }
   sessionStorage.setItem('fin_acik', ozet);
-  ciz();
+  ciz(); uyariKontrol();
 }
 const kur = pb => pb === 'USD' ? kalem('usdtry')?.p : pb === 'EGP' ? kalem('egptry')?.p : 1;
 const PB_ENDEKS = { sp500: 'USD', nasdaq: 'USD', egx30: 'EGP', bist100: 'TRY', bist30: 'TRY' };
@@ -217,6 +217,7 @@ function uyarilar(silinebilir) {
 }
 let calan = new Set();
 function uyariKontrol() {
+  if (!acik()) return;
   for (const u of oku('uyari', [])) {
     const k = kalem(u.id), a = JSON.stringify(u);
     if (!k || calan.has(a) || !(u.yon === 'ust' ? k.p >= u.seviye : k.p <= u.seviye)) continue;
@@ -384,7 +385,7 @@ function ozelSayfa() {
       <p class="not">Uyarılar yalnız site açıkken çalışır.</p></div>`;
   return `<div class="dar"><div class="secim block">${Object.entries(SEKME).map(([k, v]) => `<button data-sekme="${k}" class="${k === sekme ? 'ana' : ''}">${v}</button>`).join('')}</div>${govde}
     <p class="not">${ikon('user')} Bilgileriniz yalnız bu cihazda saklanır; bu cihazı kullanan herkes görebilir.</p>
-    <p class="not"><button id="kilitle">Kilitle</button> <button id="indir">Yedeği indir</button> <button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></p></div>`;
+    <p class="not"><button id="kilitle">Çıkış yap</button> <button id="indir">Yedeği indir</button> <button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></p></div>`;
 }
 
 /* ---------- para çevirici ---------- */
@@ -439,8 +440,9 @@ function tumHisseCiz() {
 const IZLE = ['eurtry', 'usdegp', 'ons', 'sp500', 'egx30', 'eth'];
 function ciz() {
   const s = sayfa();
-  $('#menu').innerHTML = `<a class="logo" href="#ozet" data-bas title="Ana sayfa">${MARKA}</a>` + Object.entries(SAYFA).map(([k, v]) => `<a href="#${k}" class="${k === s ? 'on' : ''} ${k === 'ozel' ? 'sep' : ''}">${ikon(v[2])}${v[0]}</a>`).join('');
-  $('#baslik').textContent = SAYFA[s]?.[1] || METIN[s][0];
+  $('#menu').innerHTML = `<a class="logo" href="#ozet" data-bas title="Ana sayfa">${MARKA}</a>` + Object.entries(SAYFA).filter(([k]) => k !== 'ozel' || acik()).map(([k, v]) => `<a href="#${k}" class="${k === s ? 'on' : ''} ${k === 'ozel' ? 'sep' : ''}">${ikon(v[2])}${v[0]}</a>`).join('');
+  $('#baslik').textContent = s === 'ozel' && !acik() ? 'Admin Girişi' : SAYFA[s]?.[1] || METIN[s][0];
+  $('#admin').innerHTML = `${ikon('user')}${acik() ? 'Çıkış' : 'Admin girişi'}`;
   tumHisseGoster(s === 'hisse');
   cevirGoster(s === 'doviz');
   if (METIN[s]) { $('#guncel').textContent = ''; $('#icerik').innerHTML = `<div class="card metin">${METIN[s][1]}</div>`; return; }
@@ -484,10 +486,18 @@ function tazele() {
   if (sayfa() !== 'ozel' && !METIN[sayfa()]) ciz();
 }
 
+function cikis() {
+  sessionStorage.removeItem('fin_acik');
+  $('#toast').innerHTML = ''; calan.clear();
+  if (sayfa() === 'ozel') location.hash = 'ozet';
+  ciz();
+}
+$('#admin').onclick = () => acik() ? cikis() : location.hash = 'ozel';
+
 document.addEventListener('click', e => {
   const t = e.target.closest('#kilitle,[data-vade],[data-yil],[data-sekme],[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
-  if (t.id === 'kilitle') { sessionStorage.removeItem('fin_acik'); ciz(); }
+  if (t.id === 'kilitle') cikis();
   else if (t.dataset.vade) { vade = +t.dataset.vade; tahmin(); }
   else if (t.dataset.yil) { yil = +t.dataset.yil; ciz(); }
   else if (t.dataset.sekme) { sekme = t.dataset.sekme; ciz(); }
