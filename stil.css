@@ -101,3 +101,4 @@ nav a.logo{color:var(--tx)}
 .kalem .ic{color:var(--gold)}.kalem div{display:flex;flex-direction:column;min-width:0}.kalem .sag{margin-left:auto;text-align:right}.kalem button{padding:4px 9px}
 .sonuc{margin-top:12px;font-size:15px}.not button{font-size:12px;padding:5px 9px}
 @media(max-width:760px){.dar .form{grid-template-columns:minmax(0,1fr)}.toplam b{font-size:28px}}
+.bolum .bas{display:flex;align-items:center;gap:10px}.bolum .bas h2{margin:0}.bolum .bas .ic{color:var(--gold)}.bolum .bas b{margin-left:auto}.bolum .kalem:first-of-type{margin-top:6px}

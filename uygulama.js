@@ -220,14 +220,24 @@ let sekme = 'birikim';
 const altinOnce = ids => ['gramaltin', 'usdtry', 'eurtry', ...ids.filter(i => !['gramaltin', 'usdtry', 'eurtry'].includes(i))].filter(i => veri.items[i]);
 const birim = id => id.startsWith('gram') ? 'gram' : 'adet';
 
+// Kripto yalnız eklenmişse görünür
+const BOLUM = { altin: 'Altın', doviz: 'Döviz', hisse: 'Hisse senedi', fon: 'Fon', kripto: 'Kripto' };
+function bolumKart(o, g, ad) {
+  const sira = o.satir.map((s, i) => [s, i]).filter(([s]) => s.k.grup === g);
+  if (g === 'kripto' && !sira.length) return '';
+  return `<div class="card block bolum"><div class="bas">${ikon(SAYFA[g][2])}<h2>${ad}</h2><b>${sayi(sira.reduce((t, [s]) => t + s.deger, 0), 0)} ₺</b></div>
+    ${sira.map(([s, i]) => `<div class="kalem"><div><b>${esc(s.k.ad)}</b><span class="sub">${sayi(s.x.adet, 6)} ${birim(s.x.id)}</span></div>
+      <div class="sag"><b>${sayi(s.deger, 0)} ₺</b>${s.x.odenen > 0 ? `<span class="${s.deger >= s.x.odenen ? 'up' : 'down'}">${yuzde((s.deger / s.x.odenen - 1) * 100)}</span>` : ''}</div><button data-psil="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`;
+}
+// Ekle kutusundaki seçenekler de aynı başlıklarla
+const gruplu = ids => Object.entries(BOLUM).map(([g, ad]) => `<optgroup label="${ad}">${secenek(ids.filter(i => kalem(i).grup === g))}</optgroup>`).join('');
 function birikimKart() {
   const o = ozelHesap(), ids = altinOnce(alinabilir());
   const kz = o.mal ? o.karli - o.mal : null;
   return `<div class="card block toplam"><span class="sub">Toplam birikimim</span><b>${sayi(o.top, 0)} ₺</b>
     ${kz == null ? '' : `<span class="${kz >= 0 ? 'up' : 'down'}">${kz >= 0 ? 'Kâr' : 'Zarar'}: ${sayi(Math.abs(kz), 0)} ₺ (${yuzde(kz / o.mal * 100)})</span>`}</div>
-  ${o.satir.length ? `<div class="card block">${o.satir.map((s, i) => `<div class="kalem">${ikon(SAYFA[s.k.grup][2])}<div><b>${esc(s.k.ad)}</b><span class="sub">${sayi(s.x.adet, 6)} ${birim(s.x.id)}</span></div>
-      <div class="sag"><b>${sayi(s.deger, 0)} ₺</b>${s.x.odenen > 0 ? `<span class="${s.deger >= s.x.odenen ? 'up' : 'down'}">${yuzde((s.deger / s.x.odenen - 1) * 100)}</span>` : ''}</div><button data-psil="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>` : ''}
-  <div class="card"><h2>Ekle</h2><form id="ekle" class="form"><select name="id_" aria-label="Ne aldınız">${secenek(ids)}</select><input name="adet" type="number" step="any" min="0" placeholder="Miktar" required><input name="odenen" type="number" step="any" min="0" placeholder="Ödediğim ₺"><button class="ana">Ekle</button></form><p id="anlik" class="tip"></p></div>`;
+  ${Object.entries(BOLUM).map(([g, ad]) => bolumKart(o, g, ad)).join('')}
+  <div class="card"><h2>Ekle</h2><form id="ekle" class="form"><select name="id_" aria-label="Ne aldınız">${gruplu(ids)}</select><input name="adet" type="number" step="any" min="0" placeholder="Miktar" required><input name="odenen" type="number" step="any" min="0" placeholder="Ödediğim ₺"><button class="ana">Ekle</button></form><p id="anlik" class="tip"></p></div>`;
 }
 function ozelSayfa() {
   const ids = altinOnce(alinabilir());
