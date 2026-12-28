@@ -81,3 +81,16 @@ button{font-weight:700}button.ana{background:var(--gold);color:#1a1405;border-co
 
 .donem{min-width:420px}.donem td{padding:8px 4px}.donem button{padding:4px 8px;font-size:12px}
 @media(max-width:760px){.donem{min-width:0;font-size:12px}.donem button{padding:3px 4px;font-size:11px}}
+.logo-im{width:36px;height:36px}
+.logo span{line-height:1.1}.logo small{display:block;font-size:10px;letter-spacing:3px;color:var(--gold)}
+footer{margin-top:32px;border-top:1px solid var(--line);padding-top:20px;color:var(--mut);font-size:13px}
+footer a{color:var(--mut);text-decoration:none;overflow-wrap:anywhere}footer a:hover{color:var(--gold)}
+.ab-ust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.ab-ust b{display:block;color:var(--tx);margin-bottom:8px}.ab-ust p{margin-bottom:8px}
+.ab-ust>div:nth-child(2) a{display:block;padding:3px 0}
+.ab-ust .logo{display:flex;color:var(--tx);padding:0 0 8px}
+.ab-alt{margin-top:16px;font-size:12px}
+.metin{max-width:760px}.metin h2{margin:16px 0 6px}.metin p{margin-bottom:8px}.metin a{color:var(--gold)}
+@media(max-width:760px){.ab-ust{grid-template-columns:minmax(0,1fr)}}
+nav a.logo{color:var(--tx)}
+@media(max-width:760px){nav a.logo{display:none}}

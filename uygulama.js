@@ -1,3 +1,25 @@
+// Alt bilgi ve bilgi sayfaları
+const POSTA = ['info@nscstr.com', 'abdullah.baydogan@nscstr.com'].map(m => `<a href="mailto:${m}">${m}</a>`).join('<br>');
+const TELEFON = '<a href="https://wa.me/201206403742" dir="ltr">+20 120 640 37 42</a> (Mısır, WhatsApp)<br><a href="tel:+905424177714" dir="ltr">+90 542 417 77 14</a> (Türkiye)';
+const LOGO = '<svg class="logo-im" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#e8b64c"/><g fill="#0b1220"><rect x="7" y="19" width="4.5" height="6" rx="1.5"/><rect x="13.75" y="15" width="4.5" height="10" rx="1.5"/><rect x="20.5" y="11" width="4.5" height="14" rx="1.5"/></g><path d="M7 13.5L13 9l4 2.500L24 6" fill="none" stroke="#0b1220" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MARKA = `${LOGO}<span><small>NSCS</small>Finans</span>`;
+const METIN = {
+  hakkimizda: ['Hakkımızda', `<p>NSCS Finans; hisse, altın, döviz, fon ve kripto fiyatlarını tek ekranda, sade bir dille izlemek için hazırlanmış kişisel bir takip sitesidir.</p>
+    <h2>Ne yapar?</h2><p>Güncel fiyatları ve geçmiş grafikleri gösterir, dönem getirilerini karşılaştırır, girdiğiniz birikimin bugünkü değerini hesaplar ve belirlediğiniz fiyatlarda uyarır.</p>
+    <h2>Ne yapmaz?</h2><p>Alım satım yapmaz, para tutmaz ve yatırım tavsiyesi vermez.</p>`],
+  gizlilik: ['KVKK ve Gizlilik', `<p>Sorumlu: NSCS. Başvuru için aşağıdaki iletişim adreslerini kullanabilirsiniz.</p>
+    <h2>Hangi bilgiler tutulur?</h2><p>Üyelik ve form yoktur. “Bana Özel” bölümüne yazdığınız birikim ve uyarılar yalnız kendi cihazınızın tarayıcısında saklanır; bize gönderilmez. Bu bilgileri göremeyiz.</p>
+    <h2>Başka kimlerle bağlantı kurulur?</h2><p>Site GitHub Pages üzerinde barınır; sayfayı açtığınızda barındırma hizmeti IP adresiniz gibi teknik bilgileri kaydedebilir. Anlık kripto fiyatları tarayıcınızdan doğrudan Binance’e istek gönderilerek alınır; Binance de IP adresinizi görür.</p>
+    <h2>Haklarınız</h2><p>6698 sayılı KVKK’nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme haklarınız vardır. Cihazınızdaki kayıtları tarayıcının site verilerini temizleyerek siz de silebilirsiniz.</p>`],
+  cerez: ['Çerezler', '<p>Bu site çerez kullanmaz; reklam ve ziyaretçi izleme aracı yoktur. Yalnız sizin girdiğiniz bilgiler tarayıcınızın yerel hafızasında tutulur.</p>'],
+  sartlar: ['Yasal Uyarı', `<p>Buradaki bilgiler yalnız bilgilendirme içindir, yatırım danışmanlığı kapsamında değildir. Alım satım kararı ve riski size aittir.</p>
+    <p>Fiyatlar ücretsiz üçüncü taraf kaynaklardan alınır; gecikmeli, eksik veya hatalı olabilir. İşlem yapmadan önce fiyatı bankanızdan veya aracı kurumunuzdan doğrulayın. Geçmiş getiri geleceği göstermez.</p>`],
+  iletisim: ['İletişim', `<h2>E-posta</h2><p>${POSTA}</p><h2>Telefon</h2><p>${TELEFON}</p>`],
+};
+document.getElementById('altbilgi').innerHTML = `<div class="ab-ust"><div><div class="logo">${MARKA}</div><p>Piyasaları sade bir ekranda izleyin.</p></div>
+  <div><b>Kurumsal</b>${Object.entries(METIN).map(([k, v]) => `<a href="#${k}">${v[0]}</a>`).join('')}</div>
+  <div><b>İletişim</b><p>${POSTA}</p><p>${TELEFON}</p></div></div>
+  <p class="ab-alt">© 2026 NSCS · Bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</p>`;
 const SAYFA = {
   ozet: ['Özet', 'Piyasa Özeti', 'home'], hisse: ['Hisse', 'Hisse Senetleri', 'stock'], altin: ['Altın', 'Altın ve Gümüş', 'gold'],
   doviz: ['Döviz', 'Döviz', 'fx'], fon: ['Fonlar', 'Fonlar', 'fund'], kripto: ['Kripto', 'Bitcoin ve Tokenler', 'btc'], ozel: ['Bana Özel', 'Bana Özel', 'user'],
@@ -19,7 +41,7 @@ const zaman = t => new Date(t * 1000).toLocaleString('tr-TR', { day: '2-digit', 
 const tarih = s => s.split('-').reverse().join('.');
 const ikon = i => `<svg class="ic"><use href="#i-${i}"/></svg>`;
 const kalem = id => veri.items[id] && { ...veri.items[id], ...canli[id] };
-const sayfa = () => SAYFA[location.hash.slice(1)] ? location.hash.slice(1) : 'ozet';
+const sayfa = () => SAYFA[location.hash.slice(1)] || METIN[location.hash.slice(1)] ? location.hash.slice(1) : 'ozet';
 
 async function uzunSeri(id) {
   if (!(id in gecmis)) gecmis[id] = await fetch(`veri/g/${id}.json`).then(r => r.ok ? r.json() : []).catch(() => []);
@@ -41,12 +63,22 @@ function cizgi(d, renk, w = 100, h = 30, log = false) {
   const v = d.map(x => log ? Math.log(x[1]) : x[1]), mn = Math.min(...v), fark = Math.max(...v) - mn || 1;
   return v.map((y, i) => `${(i / (v.length - 1) * w).toFixed(1)},${(h - 3 - (y - mn) / fark * (h - 6)).toFixed(1)}`).join(' ');
 }
+const KART_DONEM = { 1: 'Günlük', 7: 'Haftalık', 30: 'Aylık' };
+let kartDonem = 1;
+const filtre = () => `<div class="ranges block">${Object.entries(KART_DONEM).map(([g, ad]) => `<b data-kd="${g}" tabindex="0" class="${+g === kartDonem ? 'on' : ''}">${ad}</b>`).join('')}</div>`;
+// Seçili döneme göre değişim yüzdesi ve küçük grafiğin noktaları
+function kartVeri(k) {
+  const once = new Date(Date.now() - kartDonem * 864e5).toISOString().slice(0, 10);
+  if (kartDonem === 1) return { ch: k.ch, d: k.i.length > 1 ? k.i : k.g.slice(-2) };
+  const bas = [...k.g].reverse().find(x => x[0] <= once);
+  return { ch: bas ? (k.p / bas[1] - 1) * 100 : null, d: k.g.filter(x => x[0] >= (bas ? bas[0] : once)) };
+}
 function kart(id, tikla) {
   const k = kalem(id);
   if (!k) return '';
-  const d = k.g.slice(-30), renk = d.length && d.at(-1)[1] >= d[0][1] ? '#2fcf8a' : '#ff6b6b';
+  const { ch, d } = kartVeri(k), renk = (ch ?? 0) >= 0 ? '#2fcf8a' : '#ff6b6b';
   return `<div class="card ${tikla ? 'sec' : ''} ${tikla && secili[sayfa()] === id ? 'on' : ''}" ${tikla ? `data-sec="${id}" tabindex="0"` : ''}>
-    <div class="ct">${ikon(SAYFA[k.grup][2])}${k.ad}</div><div class="val">${fiyat(k.p, k.pb)}</div>${degisim(k.ch)}${k.hata ? ' <span class="down">eski fiyat</span>' : ''}<span class="sub" style="float:right">30 gün</span>
+    <div class="ct">${ikon(SAYFA[k.grup][2])}${k.ad}</div><div class="val">${fiyat(k.p, k.pb)}</div>${degisim(ch)}${k.hata ? ' <span class="down">eski fiyat</span>' : ''}<span class="sub" style="float:right">${KART_DONEM[kartDonem]}</span>
     <svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline fill="none" stroke="${renk}" stroke-width="2" points="${cizgi(d)}"/></svg></div>`;
 }
 
@@ -201,14 +233,15 @@ function ozelSayfa() {
 const IZLE = ['eurtry', 'usdegp', 'ons', 'sp500', 'egx30', 'eth'];
 function ciz() {
   const s = sayfa();
-  $('#menu').innerHTML = `<div class="logo"><i>${ikon('stock')}</i>Finans</div>` + Object.entries(SAYFA).map(([k, v]) => `<a href="#${k}" class="${k === s ? 'on' : ''} ${k === 'ozel' ? 'sep' : ''}">${ikon(v[2])}${v[0]}</a>`).join('');
-  $('#baslik').textContent = SAYFA[s][1];
+  $('#menu').innerHTML = `<a class="logo" href="#ozet">${MARKA}</a>` + Object.entries(SAYFA).map(([k, v]) => `<a href="#${k}" class="${k === s ? 'on' : ''} ${k === 'ozel' ? 'sep' : ''}">${ikon(v[2])}${v[0]}</a>`).join('');
+  $('#baslik').textContent = SAYFA[s]?.[1] || METIN[s][0];
+  if (METIN[s]) { $('#guncel').textContent = ''; $('#icerik').innerHTML = `<div class="card metin">${METIN[s][1]}</div>`; return; }
   if (!veri.t) return;
   $('#guncel').textContent = `Fiyat dosyası: ${zaman(veri.t)}${Date.now() / 1000 - veri.t > 3600 ? ' — güncel değil!' : ''}`;
   const ic = $('#icerik');
   if (s === 'ozet') {
     secili.ozet ||= 'gramaltin';
-    ic.innerHTML = `<section class="cards">${['bist100', 'gramaltin', 'usdtry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
+    ic.innerHTML = `${filtre()}<section class="cards">${['bist100', 'gramaltin', 'usdtry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
      <section class="grid"><div class="card" id="grafik"></div><div class="card"><h2>Takip listem</h2><table>${IZLE.map(i => { const k = kalem(i); return k ? `<tr><td>${k.ad}</td><td>${fiyat(k.p, k.pb)}</td><td>${degisim(k.ch)}</td></tr>` : ''; }).join('')}</table></div></section>
      <section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>`;
   } else if (s === 'ozel') {
@@ -216,7 +249,7 @@ function ciz() {
   } else {
     const ids = Object.keys(veri.items).filter(i => veri.items[i].grup === s);
     if (!ids.includes(secili[s])) secili[s] = ids[0];
-    ic.innerHTML = `<section class="cards liste">${ids.map(i => kart(i, true)).join('')}</section>${donemTablo(ids)}<div class="card" id="grafik"></div>
+    ic.innerHTML = `${filtre()}<section class="cards liste">${ids.map(i => kart(i, true)).join('')}</section>${donemTablo(ids)}<div class="card" id="grafik"></div>
      ${s === 'fon' ? '<p class="not">Bunlar ABD’de işlem gören fonlardır. Türkiye fonları (TEFAS) otomatik veri alımına izin vermediği için henüz eklenemedi.</p>' : ''}`;
   }
   grafik(secili[s]);
@@ -224,13 +257,14 @@ function ciz() {
 // Otomatik yenilemede form dolduran kişinin yazdıkları silinmesin.
 function tazele() {
   uyariKontrol();
-  if (sayfa() !== 'ozel') ciz();
+  if (sayfa() !== 'ozel' && !METIN[sayfa()]) ciz();
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
-  if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; ciz(); }
+  if (t.dataset.kd) { kartDonem = +t.dataset.kd; ciz(); }
+  else if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; ciz(); }
   else if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   else if (t.dataset.ar) { aralik = t.dataset.ar; grafik(secili[sayfa()]); }
   else if (t.dataset.psil) { if (!confirm('Bu kayıt silinsin mi?')) return; const l = oku('portfoy', []).filter(x => veri.items[x.id]); l.splice(+t.dataset.psil, 1); yaz('portfoy', l); ciz(); }
@@ -243,7 +277,7 @@ document.addEventListener('click', e => {
     a.click();
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-sec],[data-ar]')) e.target.click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-kd],[data-sec],[data-ar]')) e.target.click(); });
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target;
