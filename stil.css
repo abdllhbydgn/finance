@@ -113,3 +113,6 @@ nav a.logo{color:var(--tx)}
 @media(max-width:760px){#yukari{right:14px;bottom:84px}}
 #cevir[hidden]{display:none}.cevir{display:grid;grid-template-columns:1fr 1fr auto 1fr;gap:8px;margin-top:10px}.cevir>*{min-width:0;color-scheme:dark}.cevir-sonuc{margin-top:12px;font-size:16px}.cevir-sonuc b{font-size:26px;color:var(--gold);margin-left:4px;white-space:nowrap}
 @media(max-width:760px){.cevir{grid-template-columns:1fr auto 1fr}.cevir input{grid-column:1/-1}}
+.tah{padding:12px 0;border-bottom:1px solid var(--line)}.tah .bas{display:flex;justify-content:space-between;gap:8px}.tah .uc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.tah .uc div{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:9px;padding:6px 8px;min-width:0}.tah .uc b{font-size:15px;white-space:nowrap}
+#tahmin{margin-top:12px;max-width:640px}@media(min-width:1200px){.ozel-iki{display:grid;grid-template-columns:minmax(0,640px) minmax(0,520px);gap:14px;align-items:start}#tahmin{margin-top:52px}}
+@media(max-width:760px){.tah .uc b{font-size:13px}}

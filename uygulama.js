@@ -242,6 +242,30 @@ async function karsilastir() {
     <p class="not">${yil} yıl önce yatırılan 100.000 ₺’nin bugünkü yaklaşık karşılığı. Aylık veriyle hesaplanır; temettü, vergi ve makas yoktur.</p>${enf}
     <p class="not">Bu bir al-sat tavsiyesi değildir. Geçmiş getiri geleceği göstermez.</p>`;
 }
+// Tahmin değil, geçmişin aralığı: son 10 yılda aynı uzunluktaki dönemlerin değişimleri bugünkü fiyata uygulanır.
+let vade = 12;
+const VADE = { 1: '1 ay', 3: '3 ay', 6: '6 ay', 12: '1 yıl' };
+async function tahmin() {
+  const bas = String(new Date().getFullYear() - 10) + new Date().toISOString().slice(4, 7);
+  const sira = m => +m.slice(0, 4) * 12 + +m.slice(5, 7);
+  const bloklar = [];
+  for (const [id, ad] of [['gramaltin', 'Gram altın'], ['usdtry', 'Dolar'], ['eurtry', 'Euro']]) {
+    const d = new Map((await uzunSeri(id)).filter(x => x[0] >= bas && x[1] > 0).map(x => [sira(x[0]), x[1]]));
+    const oran = [...d].filter(([m]) => d.has(m + vade)).map(([m, p]) => d.get(m + vade) / p).sort((a, b) => a - b);
+    const k = kalem(id);
+    if (!k || oran.length < 24) continue;
+    const q = y => k.p * oran[Math.round((oran.length - 1) * y)];
+    const artis = Math.round(oran.filter(x => x > 1).length / oran.length * 100);
+    bloklar.push(`<div class="tah"><div class="bas"><b>${ad}</b><span class="sub">Bugün ${fiyat(k.p, k.pb)}</span></div>
+      <div class="uc">${[['Düşük', q(0.1)], ['Orta', q(0.5)], ['Yüksek', q(0.9)]].map(([e, v]) => `<div><span class="sub">${e}</span><b class="${v >= k.p ? 'up' : 'down'}">${fiyat(v, k.pb)}</b></div>`).join('')}</div>
+      <span class="sub">Geçmişte ${VADE[vade]} sonra yükselmiş olma oranı: %${artis}</span></div>`);
+  }
+  const el = $('#tahmin');
+  if (!el) return;
+  el.innerHTML = `<h2>${VADE[vade]} sonrası için geçmişe dayalı aralık</h2><div class="secim suzgec">${Object.entries(VADE).map(([v, ad]) => `<button data-vade="${v}" class="${+v === vade ? 'ana' : ''}">${ad}</button>`).join('')}</div>
+    ${bloklar.join('') || '<p class="not">Veri yüklenemedi.</p>'}
+    <p class="not">Bu bir tahmin garantisi veya yatırım tavsiyesi değildir. Son 10 yılda fiyatlar nasıl değiştiyse onu gösterir: 10 dönemin yaklaşık 8’inde sonuç düşük ile yüksek arasında kalmıştır. O yıllarda TL hızlı değer kaybettiği için rakamlar yukarı eğilimlidir; gelecek farklı olabilir.</p>`;
+}
 async function alsaydim() {
   const f = $('#als'), id = f.id_.value, tutar = +f.tutar.value, ay = f.ay.value, sonuc = $('#als-sonuc');
   if (!(tutar > 0) || !ay) return sonuc.textContent = 'Tutar ve tarih girin.';
@@ -369,6 +393,10 @@ function ciz() {
      <section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>`;
   } else if (s === 'ozel') {
     ic.innerHTML = ozelSayfa();
+    if (sekme === 'birikim') {
+      ic.innerHTML = `<div class="ozel-iki">${ic.innerHTML}<div class="card" id="tahmin"></div></div>`;
+      tahmin();
+    }
     if (sekme === 'karsi') karsilastir();
   } else {
     const ids = Object.keys(veri.items).filter(i => veri.items[i].grup === s);
@@ -392,9 +420,10 @@ function tazele() {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-yil],[data-sekme],[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('[data-vade],[data-yil],[data-sekme],[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
-  if (t.dataset.yil) { yil = +t.dataset.yil; ciz(); }
+  if (t.dataset.vade) { vade = +t.dataset.vade; tahmin(); }
+  else if (t.dataset.yil) { yil = +t.dataset.yil; ciz(); }
   else if (t.dataset.sekme) { sekme = t.dataset.sekme; ciz(); }
   else if (t.dataset.piyasa) { piyasa = t.dataset.piyasa; tumHisseCiz(); }
   else if (t.dataset.liste) { siralama = t.dataset.liste; tumHisseCiz(); }
