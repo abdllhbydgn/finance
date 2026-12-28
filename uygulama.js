@@ -105,15 +105,16 @@ const secenek = ids => ids.map(id => `<option value="${id}">${esc(veri.items[id]
 
 function ozelHesap() {
   const liste = oku('portfoy', []).filter(x => veri.items[x.id]);
-  let top = 0, mal = 0;
+  let top = 0, mal = 0, karli = 0;
   const grup = {};
   const satir = liste.map(x => {
     const k = kalem(x.id), f = kur(PB_ENDEKS[x.id] || k.pb), deger = x.adet * k.p * f;
-    top += deger; mal += x.odenen;
+    top += deger;
+    if (x.odenen > 0) { mal += x.odenen; karli += deger; }
     grup[k.grup] = (grup[k.grup] || 0) + deger;
     return { x, k, deger };
   });
-  return { liste, top, mal, grup, satir };
+  return { liste, top, mal, karli, grup, satir };
 }
 const RENK = { altin: '#e8b64c', doviz: '#4c8dff', hisse: '#2fcf8a', kripto: '#a879ff', fon: '#ff8a5c' };
 function dagilim() {
@@ -121,10 +122,10 @@ function dagilim() {
   if (!o.liste.length) return '<p class="not">Henüz kayıt yok. “Bana Özel” sayfasından paranızı ekleyin.</p>';
   let a = 0;
   const dil = Object.entries(o.grup).map(([g, v]) => `${RENK[g]} ${a / o.top * 100}% ${(a += v) / o.top * 100}%`);
-  const kz = (o.top / o.mal - 1) * 100;
-  return `<div class="row" style="margin-top:12px"><div class="donut" style="background:conic-gradient(${dil})"><span><div>${kz >= 0 ? 'Kâr' : 'Zarar'}<br><em class="${kz >= 0 ? 'up' : 'down'}" style="font-style:normal">%${sayi(Math.abs(kz), 1)}</em></div></span></div>
+  const kz = o.mal ? (o.karli / o.mal - 1) * 100 : null;
+  return `<div class="row" style="margin-top:12px"><div class="donut" style="background:conic-gradient(${dil})"><span><div>${kz == null ? `${sayi(o.top, 0)} ₺` : `${kz >= 0 ? 'Kâr' : 'Zarar'}<br><em class="${kz >= 0 ? 'up' : 'down'}" style="font-style:normal">%${sayi(Math.abs(kz), 1)}</em>`}</div></span></div>
     <div class="leg">${Object.entries(o.grup).map(([g, v]) => `<div><i style="background:${RENK[g]}"></i>${SAYFA[g][0]}<b>%${sayi(v / o.top * 100, 0)}</b></div>`).join('')}</div></div>
-    <p class="not">Toplam değer: <b>${sayi(o.top, 0)} ₺</b> · Ödenen: ${sayi(o.mal, 0)} ₺</p>`;
+    <p class="not">Toplam değer: <b>${sayi(o.top, 0)} ₺</b> ${o.mal ? ` · Ödenen: ${sayi(o.mal, 0)} ₺` : ''}</p>`;
 }
 const uyariMetni = u => `${esc(veri.items[u.id]?.ad || u.id)} ${fiyat(u.seviye, veri.items[u.id]?.pb)} ${u.yon === 'ust' ? 'üstüne çıkarsa' : 'altına inerse'}`;
 function uyarilar(silinebilir) {
@@ -167,8 +168,8 @@ function ozelSayfa() {
   const o = ozelHesap(), ids = alinabilir();
   return `<p class="not block">${ikon('user')} Bu sayfadaki bilgiler yalnız bu cihazda ve bu tarayıcıda saklanır, internete gönderilmez. Şifreli giriş henüz yok: cihazı kullanan herkes görebilir.</p>
   <div class="card block"><h2>Param nerede?</h2>${dagilim()}
-   <div class="kaydir"><table>${o.satir.map((s, i) => `<tr><td>${esc(s.k.ad)}</td><td>${sayi(s.x.adet, 6)} adet</td><td>${sayi(s.deger, 0)} ₺</td><td class="${s.deger >= s.x.odenen ? 'up' : 'down'}">${yuzde((s.deger / s.x.odenen - 1) * 100)}</td><td><button data-psil="${i}">Sil</button></td></tr>`).join('')}</table></div>
-   <form id="ekle" class="form"><select name="id_" aria-label="Ne aldınız">${secenek(ids)}</select><input name="adet" type="number" step="any" min="0" placeholder="Adet / gram" required><input name="odenen" type="number" step="any" min="0" placeholder="Toplam ödenen (₺)" required><button class="ana">Ekle</button></form></div>
+   <div class="kaydir"><table>${o.satir.map((s, i) => `<tr><td>${esc(s.k.ad)}</td><td>${sayi(s.x.adet, 6)} adet</td><td>${sayi(s.deger, 0)} ₺</td><td class="${s.deger >= s.x.odenen ? 'up' : 'down'}">${s.x.odenen > 0 ? yuzde((s.deger / s.x.odenen - 1) * 100) : ''}</td><td><button data-psil="${i}">Sil</button></td></tr>`).join('')}</table></div>
+   <form id="ekle" class="form"><select name="id_" aria-label="Ne aldınız">${secenek(['gramaltin', ...ids.filter(i => i !== 'gramaltin')].filter(i => veri.items[i]))}</select><input name="adet" type="number" step="any" min="0" placeholder="Adet / gram" required><input name="odenen" type="number" step="any" min="0" placeholder="Ödediğiniz ₺ (isteğe bağlı)"><button class="ana">Ekle</button></form><p id="anlik" class="tip"></p></div>
   <div class="card block"><h2>Geçmişte alsaydım?</h2>
    <form id="als" class="form"><input name="tutar" type="number" min="1" value="100000" aria-label="Tutar (₺)"><select name="id_" aria-label="Ne alsaydım">${secenek(ids.filter(i => i !== 'egx30'))}</select><input name="ay" type="month" min="1970-01" value="${new Date().getFullYear() - 5}-01" aria-label="Ne zaman"><button class="ana">Hesapla</button></form>
    <p id="als-sonuc" class="not"></p></div>
@@ -228,15 +229,23 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target;
   if (f.id === 'als') return alsaydim();
-  if (f.id === 'ekle' && +f.adet.value > 0 && +f.odenen.value > 0) yaz('portfoy', [...oku('portfoy', []), { id: f.id_.value, adet: +f.adet.value, odenen: +f.odenen.value }]);
+  if (f.id === 'ekle' && +f.adet.value > 0 && +f.odenen.value >= 0) yaz('portfoy', [...oku('portfoy', []), { id: f.id_.value, adet: +f.adet.value, odenen: +f.odenen.value }]);
   if (f.id === 'uyar' && +f.seviye.value > 0) yaz('uyari', [...oku('uyari', []), { id: f.id_.value, yon: f.yon.value, seviye: +f.seviye.value }]);
   ciz(); uyariKontrol();
 });
+// Miktar yazılırken bugünkü değeri hemen göster.
+function anlik() {
+  const f = $('#ekle'), p = $('#anlik');
+  if (!f || !p) return;
+  const k = kalem(f.id_.value), adet = +f.adet.value;
+  p.textContent = k && adet > 0 ? `Bugünkü değeri: ${sayi(adet * k.p * kur(PB_ENDEKS[f.id_.value] || k.pb), 0)} ₺  ·  “Ekle” ile kaydedin` : '';
+}
+document.addEventListener('input', e => { if (e.target.closest('#ekle')) anlik(); });
 document.addEventListener('change', async e => {
   if (e.target.id !== 'dosya' || !e.target.files[0]) return;
   try {
     const y = JSON.parse(await e.target.files[0].text());
-    const p = y.portfoy.filter(x => typeof x.id === 'string' && x.adet > 0 && x.odenen > 0);
+    const p = y.portfoy.filter(x => typeof x.id === 'string' && x.adet > 0 && x.odenen >= 0);
     const u = y.uyari.filter(x => typeof x.id === 'string' && x.id in veri.items && x.seviye > 0);
     if (!confirm('Bu cihazdaki kayıtların yerine yedek yüklensin mi?')) return;
     yaz('portfoy', p); yaz('uyari', u); ciz();
