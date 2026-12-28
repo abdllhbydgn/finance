@@ -137,14 +137,33 @@ const ALTIN_SIRA = ['gramaltin', 'ceyrek', 'yarim', 'tam', 'cumhuriyet', 'gram22
 let ara = '';
 const kucuk = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
 const ARAMALI = { hisse: 'Hisse ara (ad veya kod)', fon: 'Fon ara (ad veya kod)', kripto: 'Bitcoin veya token ara' };
-const uyar = id => kucuk(id + ' ' + veri.items[id].ad).includes(kucuk(ara.trim()));
+// Kayıt adı borsa kodundan farklı olanlar
+const KOD = { thy: 'thyao', aselsan: 'asels', garanti: 'garan', ktlev: 'katilimevi', apple: 'aapl', microsoft: 'msft' };
+const sade = t => kucuk(t).replace(/[çğöşü]/g, c => ({ ç: 'c', ğ: 'g', ö: 'o', ş: 's', ü: 'u' })[c]);
+const uyar = id => sade(id + ' ' + (KOD[id] || '') + ' ' + veri.items[id].ad).includes(sade(ara.trim()));
+// İki yazı arasında kaç harf değişiklik gerektiği
+const fark = (a, b) => {
+  let o = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) { const y = [i]; for (let j = 1; j <= b.length; j++) y[j] = Math.min(o[j] + 1, y[j - 1] + 1, o[j - 1] + (a[i - 1] !== b[j - 1])); o = y; }
+  return o[b.length];
+};
+// Tam eşleşme yoksa yanlış yazılmış olabilir: en yakın en çok üç kayıt
+const eslesen = ids => {
+  const tam = ids.filter(uyar), q = sade(ara.trim());
+  if (tam.length || q.length < 4) return { liste: tam, yakin: false };
+  const liste = ids.map(id => [id, Math.min(...[id, KOD[id], veri.items[id].ad].filter(Boolean).map(t => fark(q, sade(t))))])
+    .filter(x => x[1] <= Math.min(3, Math.floor(q.length / 2))).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
+  return { liste, yakin: liste.length > 0 };
+};
+const grupta = s => Object.keys(veri.items).filter(i => veri.items[i].grup === s);
 const sayfaKartlari = s => {
-  const ids = Object.keys(veri.items).filter(i => veri.items[i].grup === s);
-  if (ara.trim()) return ids.filter(uyar).slice(0, 12);
+  const ids = grupta(s);
+  if (ara.trim()) return eslesen(ids).liste.slice(0, 12);
   return ONE_CIKAN[s] ? ONE_CIKAN[s].filter(i => veri.items[i]) : ids;
 };
 function suz() {
-  document.querySelectorAll('.donem tr').forEach(r => r.hidden = !uyar(r.dataset.sec));
+  const bulunan = ara.trim() ? eslesen(grupta(sayfa())).liste : null;
+  document.querySelectorAll('.donem tr').forEach(r => r.hidden = !!bulunan && !bulunan.includes(r.dataset.sec));
 }
 // Arama kutusu sayfanın en üstünde durur; yeniden çizimden etkilenmediği için yazılan silinmez.
 let aramaKutu;
@@ -164,7 +183,7 @@ function aramaYap() {
   if (!ARAMALI[s] || !veri.t) return;
   const bulunan = sayfaKartlari(s);
   $('.cards.liste').innerHTML = bulunan.map(i => kart(i, true)).join('');
-  aramaKutu.querySelector('p').textContent = ara.trim() && !bulunan.length ? 'Bulunamadı.' + (s === 'hisse' ? ' Aşağıdaki "Tüm hisseler" tablosuna bakın.' : '') : '';
+  aramaKutu.querySelector('p').textContent = ara.trim() && eslesen(grupta(s)).yakin ? 'Tam eşleşme yok, en yakınını gösteriyorum.' : ara.trim() && !bulunan.length ? 'Bulunamadı.' + (s === 'hisse' ? ' Aşağıdaki "Tüm hisseler" tablosuna bakın.' : '') : '';
   // Arama sürerken sonuçlar en üstte görünsün diye büyük tablo gizlenir.
   tumHisseGoster(s === 'hisse' && !(ara.trim() && bulunan.length));
   suz();
