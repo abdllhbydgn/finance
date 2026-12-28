@@ -140,3 +140,5 @@ nav a.logo{color:var(--tx)}
  .tv{overflow-x:auto}
  .tv .tradingview-widget-container{min-width:1800px}
 }
+
+#arama input{width:100%;font-size:16px;padding:11px 14px;color-scheme:dark}#arama .not:empty{display:none}#arama[hidden]{display:none}

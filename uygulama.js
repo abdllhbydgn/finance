@@ -136,8 +136,38 @@ const ONE_CIKAN = { hisse: ['bist100', 'bist30', 'thy', 'aselsan', 'garanti', 'k
 const ALTIN_SIRA = ['gramaltin', 'ceyrek', 'yarim', 'tam', 'cumhuriyet', 'gram22', 'gram14', 'gramegp', 'ons', 'gramgumus', 'onsgumus'];
 let ara = '';
 const kucuk = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
+const ARAMALI = { hisse: 'Hisse ara (ad veya kod)', fon: 'Fon ara (ad veya kod)', kripto: 'Bitcoin veya token ara' };
+const uyar = id => kucuk(id + ' ' + veri.items[id].ad).includes(kucuk(ara.trim()));
+const sayfaKartlari = s => {
+  const ids = Object.keys(veri.items).filter(i => veri.items[i].grup === s);
+  if (ara.trim()) return ids.filter(uyar).slice(0, 12);
+  return ONE_CIKAN[s] ? ONE_CIKAN[s].filter(i => veri.items[i]) : ids;
+};
 function suz() {
-  document.querySelectorAll('.donem tr').forEach(r => r.hidden = !kucuk(r.cells[0].textContent).includes(kucuk(ara)));
+  document.querySelectorAll('.donem tr').forEach(r => r.hidden = !uyar(r.dataset.sec));
+}
+// Arama kutusu sayfanın en üstünde durur; yeniden çizimden etkilenmediği için yazılan silinmez.
+let aramaKutu;
+function aramaGoster(s) {
+  if (!aramaKutu) {
+    aramaKutu = Object.assign(document.createElement('div'), { id: 'arama', className: 'block', hidden: true });
+    aramaKutu.innerHTML = '<input id="ara" type="search" autocomplete="off"><p class="not" role="status"></p>';
+    $('#tum').before(aramaKutu);
+  }
+  const kutu = $('#ara');
+  if (aramaKutu.dataset.sayfa !== s) { aramaKutu.dataset.sayfa = s; ara = ''; kutu.value = ''; aramaKutu.querySelector('p').textContent = ''; }
+  aramaKutu.hidden = !ARAMALI[s];
+  if (ARAMALI[s]) { kutu.placeholder = '🔍 ' + ARAMALI[s]; kutu.setAttribute('aria-label', ARAMALI[s]); }
+}
+function aramaYap() {
+  const s = sayfa();
+  if (!ARAMALI[s] || !veri.t) return;
+  const bulunan = sayfaKartlari(s);
+  $('.cards.liste').innerHTML = bulunan.map(i => kart(i, true)).join('');
+  aramaKutu.querySelector('p').textContent = ara.trim() && !bulunan.length ? 'Bulunamadı.' + (s === 'hisse' ? ' Aşağıdaki "Tüm hisseler" tablosuna bakın.' : '') : '';
+  // Arama sürerken sonuçlar en üstte görünsün diye büyük tablo gizlenir.
+  tumHisseGoster(s === 'hisse' && !(ara.trim() && bulunan.length));
+  suz();
 }
 const DONEM = ['Günlük', 'Haftalık', 'Aylık', '3 Ay', '6 Ay', 'Yıllık'];
 let sira = { s: 0, yon: -1 };
@@ -163,7 +193,7 @@ function donemTablo(ids) {
     .sort((a, b) => a.v == null ? 1 : b.v == null ? -1 : (a.v - b.v) * sira.yon);
   const hucre = v => v == null ? '<span class="sub">—</span>' : `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${yuzde(v)}</span>`;
   return `<div class="card block"><h2>Dönem analizi</h2><div class="secim suzgec">${DONEM.map((ad, i) => `<button data-sirala="${i}" class="${sira.s === i ? 'ana' : ''}">${ad}</button>`).join('')}</div>
-    ${ids.length > 12 ? `<input id="ara" type="search" placeholder="Ara (ad veya kod)" aria-label="Ara" value="${esc(ara)}">` : ''}<div class="${ids.length > 12 ? 'uzun' : ''}"><table class="donem">${satir.map(s => `<tr data-sec="${s.id}"><td>${s.k.ad}<br><span class="sub">${fiyat(s.k.p, s.k.pb)}</span></td><td>${hucre(s.v)}</td></tr>`).join('')}</table></div>
+    <div class="${ids.length > 12 ? 'uzun' : ''}"><table class="donem">${satir.map(s => `<tr data-sec="${s.id}"><td>${s.k.ad}<br><span class="sub">${fiyat(s.k.p, s.k.pb)}</span></td><td>${hucre(s.v)}</td></tr>`).join('')}</table></div>
     <p class="not">${sira.yon < 0 ? 'En çok yükselen üstte' : 'En çok düşen üstte'}. Seçili düğmeye tekrar basınca sıra değişir.</p></div>`;
 }
 
@@ -443,7 +473,8 @@ function ciz() {
   $('#menu').innerHTML = `<a class="logo" href="#ozet" data-bas title="Ana sayfa">${MARKA}</a>` + Object.entries(SAYFA).filter(([k]) => k !== 'ozel' || acik()).map(([k, v]) => `<a href="#${k}" class="${k === s ? 'on' : ''} ${k === 'ozel' ? 'sep' : ''}">${ikon(v[2])}${v[0]}</a>`).join('');
   $('#baslik').textContent = s === 'ozel' && !acik() ? 'Admin Girişi' : SAYFA[s]?.[1] || METIN[s][0];
   $('#admin').innerHTML = `${ikon('user')}${acik() ? 'Çıkış' : 'Admin girişi'}`;
-  tumHisseGoster(s === 'hisse');
+  aramaGoster(s);
+  tumHisseGoster(s === 'hisse' && !(ara.trim() && veri.t && sayfaKartlari(s).length));
   cevirGoster(s === 'ozet');
   if (METIN[s]) { $('#guncel').textContent = ''; $('#icerik').innerHTML = `<div class="card metin">${METIN[s][1]}</div>`; return; }
   if (!veri.t) return;
@@ -468,15 +499,14 @@ function ciz() {
   } else {
     const ids = Object.keys(veri.items).filter(i => veri.items[i].grup === s);
     if (s === 'altin') ids.sort((a, b) => ALTIN_SIRA.indexOf(a) - ALTIN_SIRA.indexOf(b));
-    const kartlar = ONE_CIKAN[s] ? ONE_CIKAN[s].filter(i => veri.items[i]) : ids;
-    const odak = document.activeElement?.id === 'ara', kaydir = $('.uzun')?.scrollTop || 0;
+    const kartlar = sayfaKartlari(s);
+    const kaydir = $('.uzun')?.scrollTop || 0;
     if (!ids.includes(secili[s])) secili[s] = ids[0];
     ic.innerHTML = `${filtre()}<section class="cards liste">${kartlar.map(i => kart(i, true)).join('')}</section>${donemTablo(ids)}<div class="card" id="grafik"></div>
      ${s === 'fon' ? '<p class="not">Borsada işlem gören fonlardır (Türkiye BYF ve ABD). TEFAS yatırım fonları otomatik veri alımına izin vermediği için eklenemedi.</p>' : ''}`;
     if (s === 'altin') ic.insertAdjacentHTML('beforeend', '<p class="not">Çeyrek, yarım, tam, Cumhuriyet, 22 ve 14 ayar fiyatları has altın değeridir; kuyumcu fiyatı işçilik ve alış-satış farkı yüzünden daha yüksek olur.</p>');
     suz();
     if ($('.uzun')) $('.uzun').scrollTop = kaydir;
-    if (odak) $('#ara')?.focus();
   }
   grafik(secili[s]);
 }
@@ -534,7 +564,7 @@ function anlik() {
   const k = kalem(f.id_.value), adet = +f.adet.value;
   p.textContent = k && adet > 0 ? `Bugünkü değeri: ${sayi(adet * k.p * kur(PB_ENDEKS[f.id_.value] || k.pb), 0)} ₺  ·  “Ekle” ile kaydedin` : '';
 }
-document.addEventListener('input', e => { if (e.target.closest('#ekle')) anlik(); if (e.target.id === 'ara') { ara = e.target.value; suz(); } });
+document.addEventListener('input', e => { if (e.target.closest('#ekle')) anlik(); if (e.target.id === 'ara') { ara = e.target.value; aramaYap(); } });
 document.addEventListener('change', async e => {
   if (e.target.id !== 'dosya' || !e.target.files[0]) return;
   try {
