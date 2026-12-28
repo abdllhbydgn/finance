@@ -136,7 +136,7 @@ async function grafik(id) {
   const ys = d.map(x => log ? Math.log(x[1]) : x[1]), mn = Math.min(...ys), gen = Math.max(...ys) - mn || 1;
   const yer = v => 197 - ((log ? Math.log(v) : v) - mn) / gen * 194;
   const cizgiVar = ar === '1G' && onceki && yer(onceki) > 0 && yer(onceki) < 200;
-  kutu.innerHTML = `<div class="bas-h"><span class="rozet">${kod.slice(0, 2)}</span><div><h2>${esc(k.tam || k.ad)}</h2><p><em>${kod}</em>${k.pb === 'TRY' || k.pb === 'puan' ? '<em>BIST</em>' : ''}</p>
+  kutu.innerHTML = `<div class="bas-h"><span class="rozet">${kod.slice(0, 2)}</span><div><h2>${esc(k.tam || k.ad)}</h2><p>${k.grup === 'hisse' || k.grup === 'kripto' ? `<em>${kod}</em>` : ''}${k.grup === 'hisse' && (k.pb === 'TRY' || id.startsWith('bist')) ? '<em>BIST</em>' : ''}</p>
      <div class="fy"><b>${fiyat(k.p, k.pb)}</b>${k.ch == null ? '' : `<span class="${tl >= 0 ? 'up' : 'down'}">${tl >= 0 ? '+' : '−'}${sayi(Math.abs(tl), 2)}  ${yuzde(k.ch)}</span>`}</div>
      <p class="sub">${zaman(k.t)} tarihindeki fiyat</p></div></div><div class="ranges">${ARALIK.map(a => `<b data-ar="${a[0]}" tabindex="0" class="${a[0] === ar ? 'on' : ''}">${a[0]}</b>`).join('')}</div></div>
    ${d.length > 1 ? `<div class="tip">${fiyat(d.at(-1)[1], k.pb)}</div>
@@ -510,6 +510,7 @@ function ciz() {
     ic.innerHTML = `${filtre()}<section class="cards">${['bist100', 'gramaltin', 'ceyrek', 'yarim', 'ons', 'usdtry', 'eurtry', 'egptry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
      <section class="grid"><div class="card" id="grafik"></div><div class="card"><h2>Takip listem</h2><table>${IZLE.map(i => { const k = kalem(i); return k ? `<tr><td>${k.ad}</td><td>${fiyat(k.p, k.pb)}</td><td>${degisim(k.ch)}</td></tr>` : ''; }).join('')}</table></div></section>
      ${acik() ? `<section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>` : ''}`;
+    ic.prepend($('#grafik'));
   } else if (s === 'ozel' && !acik()) {
     // Yenilemede yazılan şifre silinmesin
     if (!$('#kilit')) ic.innerHTML = kilitEkrani();
@@ -531,7 +532,7 @@ function ciz() {
     ic.innerHTML = `${filtre()}<section class="cards liste">${kartlar.map(i => kart(i, true)).join('')}</section>${donemTablo(ids)}<div class="card" id="grafik"></div>
      ${s === 'fon' ? '<p class="not">Borsada işlem gören fonlardır (Türkiye BYF ve ABD). TEFAS yatırım fonları otomatik veri alımına izin vermediği için eklenemedi.</p>' : ''}`;
     if (s === 'altin') ic.insertAdjacentHTML('beforeend', '<p class="not">Çeyrek, yarım, tam, Cumhuriyet, 22 ve 14 ayar fiyatları has altın değeridir; kuyumcu fiyatı işçilik ve alış-satış farkı yüzünden daha yüksek olur.</p>');
-    if (s === 'hisse' || s === 'bist') ic.prepend($('#grafik'));
+    ic.prepend($('#grafik'));
     suz();
     if ($('.uzun')) $('.uzun').scrollTop = kaydir;
   }
