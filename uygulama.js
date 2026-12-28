@@ -26,7 +26,7 @@ const SAYFA = {
   doviz: ['Döviz', 'Döviz', 'fx'], fon: ['Fonlar', 'Fonlar', 'fund'], kripto: ['Kripto', 'Bitcoin ve Tokenler', 'btc'], ozel: ['Bana Özel', 'Bana Özel', 'user'],
 };
 const BINANCE = { btc: 'BTCUSDT', eth: 'ETHUSDT', bnb: 'BNBUSDT', sol: 'SOLUSDT', xrp: 'XRPUSDT', ada: 'ADAUSDT', doge: 'DOGEUSDT', avax: 'AVAXUSDT' };
-const ARALIK = [['1G', 0], ['1H', 7], ['1A', 31], ['1Y', 366], ['5Y', 5], ['10Y', 10], ['50Y', 50], ['Tümü', 999]];
+const ARALIK = [['1G', 0], ['1H', 7], ['1A', 31], ['3A', 92], ['6A', 183], ['1Y', 366], ['5Y', 5], ['10Y', 10], ['50Y', 50], ['Tümü', 999]];
 let veri = { t: 0, items: {} }, tufe = {}, canli = {}, gecmis = {}, secili = {}, aralik = '1Y';
 
 const $ = s => document.querySelector(s);
@@ -48,15 +48,20 @@ async function uzunSeri(id) {
   if (!(id in gecmis)) gecmis[id] = await fetch(`veri/g/${id}.json`).then(r => r.ok ? r.json() : []).catch(() => []);
   return gecmis[id];
 }
+// Günlük geçmiş bir iki gün geriden gelebilir; grafik bugünkü fiyatla bitsin.
+const sonEkle = (d, k) => {
+  const gun = new Date(k.t * 1000).toISOString().slice(0, 10);
+  return d.length && d.at(-1)[0].length === 10 && gun > d.at(-1)[0] ? [...d, [gun, k.p]] : d;
+};
 async function seri(id, ar) {
   const k = kalem(id), gunSay = ARALIK.find(a => a[0] === ar)[1];
-  if (ar === '1G') return k.i.map(x => [zaman(x[0]), x[1]]);
+  if (ar === '1G') return k.i.length > 1 ? k.i.map(x => [zaman(x[0]), x[1]]) : k.g.slice(-2);
   if (gunSay <= 366 && ar !== '5Y' && ar !== '10Y' && ar !== '50Y') {
     const sinir = new Date(Date.now() - gunSay * 864e5).toISOString().slice(0, 10);
-    return k.g.filter(x => x[0] >= sinir);
+    return sonEkle(k.g.filter(x => x[0] >= sinir), k);
   }
   const u = await uzunSeri(id), sinir = gunSay === 999 ? '' : String(new Date().getFullYear() - gunSay) + new Date().toISOString().slice(4, 7);
-  return u.filter(x => x[0] >= sinir);
+  return sonEkle(u.filter(x => x[0] >= sinir), k);
 }
 
 function cizgi(d, renk, w = 100, h = 30, log = false) {
@@ -182,6 +187,8 @@ function aramaYap() {
   const s = sayfa();
   if (!ARAMALI[s] || !veri.t) return;
   const bulunan = sayfaKartlari(s);
+  // Bulunan ilk kaydın grafiği kendiliğinden açılır.
+  if (ara.trim() && bulunan.length) { secili[s] = bulunan[0]; grafik(secili[s]); }
   $('.cards.liste').innerHTML = bulunan.map(i => kart(i, true)).join('');
   aramaKutu.querySelector('p').textContent = ara.trim() && eslesen(grupta(s)).yakin ? 'Tam eşleşme yok, en yakınını gösteriyorum.' : ara.trim() && !bulunan.length ? 'Bulunamadı.' + (s === 'hisse' ? ' Aşağıdaki "Tüm hisseler" tablosuna bakın.' : '') : '';
   // Arama sürerken sonuçlar en üstte görünsün diye büyük tablo gizlenir.
@@ -553,7 +560,7 @@ document.addEventListener('click', e => {
   else if (t.dataset.piyasa) { piyasa = t.dataset.piyasa; tumHisseCiz(); }
   else if (t.dataset.liste) { siralama = t.dataset.liste; tumHisseCiz(); }
   else if (t.dataset.kd) { kartDonem = +t.dataset.kd; ciz(); }
-  else if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; ciz(); }
+  else if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; aralik = ['1G', '1H', '1A', '3A', '6A', '1Y'][s]; ciz(); }
   else if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   else if (t.dataset.ar) { aralik = t.dataset.ar; grafik(secili[sayfa()]); }
   else if (t.dataset.psil) { if (!confirm('Bu kayıt silinsin mi?')) return; const l = oku('portfoy', []).filter(x => veri.items[x.id]); l.splice(+t.dataset.psil, 1); yaz('portfoy', l); ciz(); }
