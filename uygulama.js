@@ -119,11 +119,19 @@ async function grafik(id) {
   if (!kutu.isConnected || ar !== aralik) return;
   const log = d.length > 1 && Math.max(...d.map(x => x[1])) / Math.min(...d.map(x => x[1])) > 20;
   const pts = cizgi(d, '', 600, 200, log);
-  kutu.innerHTML = `<div class="row"><h2>${k.ad} — geçmiş</h2><div class="ranges">${ARALIK.map(a => `<b data-ar="${a[0]}" tabindex="0" class="${a[0] === ar ? 'on' : ''}">${a[0]}</b>`).join('')}</div></div>
+  const fk = d.length > 1 ? d.at(-1)[1] - d[0][1] : 0, onceki = k.ch == null ? null : k.p / (1 + k.ch / 100), tl = k.ch == null ? 0 : k.p - onceki;
+  const renk = (ar === '1G' ? tl : fk) >= 0 ? '#089981' : '#f23645';
+  const kod = ({ thy: 'THYAO', aselsan: 'ASELS', garanti: 'GARAN', ktlev: 'KTLEV', bist100: 'XU100', bist30: 'XU030' })[id] || id.toUpperCase();
+  const ys = d.map(x => log ? Math.log(x[1]) : x[1]), mn = Math.min(...ys), gen = Math.max(...ys) - mn || 1;
+  const yer = v => 197 - ((log ? Math.log(v) : v) - mn) / gen * 194;
+  const cizgiVar = ar === '1G' && onceki && yer(onceki) > 0 && yer(onceki) < 200;
+  kutu.innerHTML = `<div class="bas-h"><span class="rozet">${kod.slice(0, 2)}</span><div><h2>${k.ad}</h2><p><em>${kod}</em>${k.pb === 'TRY' || k.pb === 'puan' ? '<em>BIST</em>' : ''}</p>
+     <div class="fy"><b>${fiyat(k.p, k.pb)}</b>${k.ch == null ? '' : `<span class="${tl >= 0 ? 'up' : 'down'}">${tl >= 0 ? '+' : '−'}${sayi(Math.abs(tl), 2)}  ${yuzde(k.ch)}</span>`}</div>
+     <p class="sub">${zaman(k.t)} tarihindeki fiyat</p></div></div><div class="ranges">${ARALIK.map(a => `<b data-ar="${a[0]}" tabindex="0" class="${a[0] === ar ? 'on' : ''}">${a[0]}</b>`).join('')}</div></div>
    ${d.length > 1 ? `<div class="tip">${fiyat(d.at(-1)[1], k.pb)}</div>
    <div class="kutu"><svg class="chart" viewBox="0 0 600 200" preserveAspectRatio="none">
-    <g stroke="#233049"><path d="M0 40H600M0 90H600M0 140H600M0 190H600"/></g>
-    <path fill="#e8b64c22" d="M${pts.split(' ').join('L')}L600 200H0z"/><polyline fill="none" stroke="#e8b64c" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div>
+    <g stroke="#eceff4" vector-effect="non-scaling-stroke"><path d="M0 40H600M0 90H600M0 140H600M0 190H600"/></g>${cizgiVar ? `<path d="M0 ${yer(onceki)}H600" stroke="#9598a1" stroke-dasharray="2 4" fill="none"/>` : ''}
+    <path fill="${renk}1f" d="M${pts.split(' ').join('L')}L600 200H0z"/><polyline fill="none" stroke="${renk}" stroke-width="1.8" vector-effect="non-scaling-stroke" points="${pts}"/></svg><div class="yek">${[1, .66, .33, 0].map(o => { const v = mn + gen * o; return `<span>${sayi(log ? Math.exp(v) : v, (log ? Math.exp(v) : v) < 1000 ? 2 : 0)}</span>`; }).join('')}</div></div>
    <div class="axis"><span>${tarih(d[0][0])}</span><span>${log ? 'logaritmik ölçek' : ''}</span><span>${tarih(d.at(-1)[0])}</span></div>
    <div class="stats">${istatistik(id, d)}</div>` : '<p class="not">Bu aralık için veri yok.</p>'}
    <p class="not">Son fiyat: ${zaman(k.t)} · Kaynak: ${canli[id] ? canli[id].kaynak : 'Yahoo Finance (gecikmeli olabilir)'}${ar === '50Y' || ar === 'Tümü' ? ` · Verinin başladığı tarih: ${d[0] ? tarih(d[0][0]) : '—'}` : ''}
@@ -489,7 +497,7 @@ function tumHisseCiz() {
   const sc = document.createElement('script');
   sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-screener.js';
   sc.async = true;
-  sc.textContent = JSON.stringify({ width: '100%', height: '100%', market: piyasa, defaultScreen: siralama, defaultColumn: 'performance', showToolbar: true, colorTheme: 'dark', locale: 'tr', isTransparent: true });
+  sc.textContent = JSON.stringify({ width: '100%', height: '100%', market: piyasa, defaultScreen: siralama, defaultColumn: 'performance', showToolbar: true, colorTheme: 'light', locale: 'tr', isTransparent: true });
   $('#tum .tradingview-widget-container').append(sc);
 }
 
@@ -533,6 +541,7 @@ function ciz() {
     ic.innerHTML = `${filtre()}<section class="cards liste">${kartlar.map(i => kart(i, true)).join('')}</section>${donemTablo(ids)}<div class="card" id="grafik"></div>
      ${s === 'fon' ? '<p class="not">Borsada işlem gören fonlardır (Türkiye BYF ve ABD). TEFAS yatırım fonları otomatik veri alımına izin vermediği için eklenemedi.</p>' : ''}`;
     if (s === 'altin') ic.insertAdjacentHTML('beforeend', '<p class="not">Çeyrek, yarım, tam, Cumhuriyet, 22 ve 14 ayar fiyatları has altın değeridir; kuyumcu fiyatı işçilik ve alış-satış farkı yüzünden daha yüksek olur.</p>');
+    if (s === 'hisse' || s === 'bist') ic.prepend($('#grafik'));
     suz();
     if ($('.uzun')) $('.uzun').scrollTop = kaydir;
   }
@@ -645,3 +654,6 @@ document.addEventListener('click', e => { if (e.target.closest('[data-bas]')) sc
 
 // Alt bilgideki sayfa linki: aynı sayfadayken de basılınca yazı görünsün diye en üste çıkar.
 document.addEventListener('click', e => { if (e.target.closest('footer a[href^="#"]')) scrollTo(0, 0); });
+
+// Seçili hissenin grafiği üstte kalsın diye büyük tablo sayfanın altında durur.
+$('#icerik').after($('#tum'));
