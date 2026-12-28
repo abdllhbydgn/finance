@@ -103,8 +103,11 @@ nav a.logo{color:var(--tx)}
 @media(max-width:760px){.dar .form{grid-template-columns:minmax(0,1fr)}.toplam b{font-size:28px}}
 .bolum .bas{display:flex;align-items:center;gap:10px}.bolum .bas h2{margin:0}.bolum .bas .ic{color:var(--gold)}.bolum .bas b{margin-left:auto}.bolum .kalem:first-of-type{margin-top:6px}
 .suzgec{margin:0 0 6px;gap:6px}.suzgec button{padding:6px 10px;font-size:13px}.donem{min-width:0;width:100%}.donem td:last-child{text-align:right;white-space:nowrap;font-size:15px}
-nav a.logo{font-size:21px}nav a.logo .logo-im{width:43px;height:43px}nav a.logo small{font-size:11.5px}
 #ara{width:100%;margin:4px 0 8px;color-scheme:dark}.uzun{max-height:520px;overflow-y:auto;color-scheme:dark}.donem tr{cursor:pointer}.donem tr[hidden]{display:none}
-.grup{border-top:2px solid var(--gold);margin-top:14px;padding:18px 0 8px;text-align:center}.grup>b{display:block;font-size:11px;letter-spacing:3px;color:var(--mut,#8b95a7);margin-bottom:12px}
-.grup>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:16px 26px}.grup img{height:30px;display:block}.grup img.ar{height:42px}.grup svg{width:30px;height:30px;display:block}
-.grup a.fin{display:flex;align-items:center;gap:8px;color:var(--tx);text-align:left;font-weight:700;font-size:17px;line-height:1.1;padding:0;margin:0}.grup a.fin .logo-im{width:36px;height:36px}.grup a.fin small{display:block;font-size:9px;letter-spacing:3px;color:var(--gold)}
+.marka{display:flex;flex-direction:column;align-items:center;gap:4px}.marka img{height:36px;display:block}.logo .marka small{font-size:12px;letter-spacing:5px;color:var(--tx);font-weight:700}
+.grup{border-top:2px solid var(--gold);margin-top:14px;padding:18px 0 8px;text-align:center}.grup>b{display:block;font-size:12px;letter-spacing:5px;margin-bottom:14px}
+.grup>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:16px 18px}.grup a{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--tx);font-size:12px;font-weight:700;padding:0;margin:0}
+.grup img{height:28px;display:block}.grup svg{width:28px;height:28px;display:block}@media(max-width:760px){.grup>div{gap:16px 18px}.grup img{height:26px}.grup svg{width:26px;height:26px}}
+.ab-ust a.logo{align-self:flex-start;width:max-content;padding:0 0 8px;margin:0}
+#yukari{position:fixed;right:18px;bottom:18px;z-index:30;width:46px;height:46px;border-radius:50%;border:0;background:var(--gold);color:#1a1405;font-size:24px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}#yukari[hidden]{display:none}
+@media(max-width:760px){#yukari{right:14px;bottom:84px}}
