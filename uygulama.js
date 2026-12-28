@@ -444,7 +444,7 @@ function ciz() {
   $('#baslik').textContent = s === 'ozel' && !acik() ? 'Admin Girişi' : SAYFA[s]?.[1] || METIN[s][0];
   $('#admin').innerHTML = `${ikon('user')}${acik() ? 'Çıkış' : 'Admin girişi'}`;
   tumHisseGoster(s === 'hisse');
-  cevirGoster(s === 'doviz');
+  cevirGoster(s === 'ozet');
   if (METIN[s]) { $('#guncel').textContent = ''; $('#icerik').innerHTML = `<div class="card metin">${METIN[s][1]}</div>`; return; }
   if (!veri.t) return;
   $('#guncel').textContent = `Fiyat dosyası: ${zaman(veri.t)}${Date.now() / 1000 - veri.t > 3600 ? ' — güncel değil!' : ''}`;
