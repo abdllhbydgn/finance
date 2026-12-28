@@ -130,8 +130,8 @@ async function grafik(id) {
 }
 
 /* ---------- dönem getirileri ---------- */
-const DONEM = [['1 Ay', 1], ['3 Ay', 3], ['6 Ay', 6], ['1 Yıl', 12]];
-let sira = { s: 3, yon: -1 };
+const DONEM = ['Günlük', 'Haftalık', 'Aylık', '3 Ay', '6 Ay', 'Yıllık'];
+let sira = { s: 0, yon: -1 };
 function donemGetiri(k, ay) {
   const t = new Date();
   t.setMonth(t.getMonth() - ay);
@@ -139,12 +139,23 @@ function donemGetiri(k, ay) {
   const x = [...k.g].reverse().find(y => y[0] <= h) || (k.g[0] && k.g[0][0] <= tolerans ? k.g[0] : null);
   return x ? (k.p / x[1] - 1) * 100 : null;
 }
+// Sıra DONEM ile aynı: günlük, haftalık, sonra ay sayısı
+function getiri(k, i) {
+  if (i === 0) return k.ch ?? null;
+  if (i === 1) {
+    const once = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    const bas = [...k.g].reverse().find(x => x[0] <= once);
+    return bas ? (k.p / bas[1] - 1) * 100 : null;
+  }
+  return donemGetiri(k, [1, 3, 6, 12][i - 2]);
+}
 function donemTablo(ids) {
-  const satir = ids.map(id => { const k = kalem(id); return { id, k, g: DONEM.map(d => donemGetiri(k, d[1])) }; })
-    .sort((a, b) => ((a.g[sira.s] ?? -1e18) - (b.g[sira.s] ?? -1e18)) * sira.yon);
-  return `<div class="card block"><h2>Dönem analizi</h2><div class="kaydir"><table class="donem"><tr><td></td>${DONEM.map((d, i) => `<td><button data-sirala="${i}" class="${sira.s === i ? 'ana' : ''}">${d[0]}${sira.s === i ? (sira.yon < 0 ? ' ▼' : ' ▲') : ''}</button></td>`).join('')}</tr>
-    ${satir.map(s => `<tr><td>${s.k.ad}<br><span class="sub">${fiyat(s.k.p, s.k.pb)}</span></td>${s.g.map(v => `<td class="${v == null ? 'sub' : v >= 0 ? 'up' : 'down'}">${v == null ? '—' : yuzde(v)}</td>`).join('')}</tr>`).join('')}</table></div>
-    <p class="not">Düğmeye basınca en çok yükselenden sıralar; tekrar basınca en çok düşenden.</p></div>`;
+  const satir = ids.map(id => { const k = kalem(id); return { k, v: getiri(k, sira.s) }; })
+    .sort((a, b) => a.v == null ? 1 : b.v == null ? -1 : (a.v - b.v) * sira.yon);
+  const hucre = v => v == null ? '<span class="sub">—</span>' : `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${yuzde(v)}</span>`;
+  return `<div class="card block"><h2>Dönem analizi</h2><div class="secim suzgec">${DONEM.map((ad, i) => `<button data-sirala="${i}" class="${sira.s === i ? 'ana' : ''}">${ad}</button>`).join('')}</div>
+    <table class="donem">${satir.map(s => `<tr><td>${s.k.ad}<br><span class="sub">${fiyat(s.k.p, s.k.pb)}</span></td><td>${hucre(s.v)}</td></tr>`).join('')}</table>
+    <p class="not">${sira.yon < 0 ? 'En çok yükselen üstte' : 'En çok düşen üstte'}. Seçili düğmeye tekrar basınca sıra değişir.</p></div>`;
 }
 
 /* ---------- Bana Özel ---------- */
