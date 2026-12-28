@@ -214,19 +214,33 @@ async function alsaydim() {
   sonuc.innerHTML = h + '<br>Temettü, vergi ve komisyon hesaba katılmaz. Geçmiş getiri geleceği göstermez.';
 }
 
+const SEKME = { birikim: 'Birikimim', gecmis: 'Geçmişte alsaydım', uyari: 'Uyarılar' };
+let sekme = 'birikim';
+// Altın her listede ilk sırada
+const altinOnce = ids => ['gramaltin', 'usdtry', 'eurtry', ...ids.filter(i => !['gramaltin', 'usdtry', 'eurtry'].includes(i))].filter(i => veri.items[i]);
+const birim = id => id.startsWith('gram') ? 'gram' : 'adet';
+
+function birikimKart() {
+  const o = ozelHesap(), ids = altinOnce(alinabilir());
+  const kz = o.mal ? o.karli - o.mal : null;
+  return `<div class="card block toplam"><span class="sub">Toplam birikimim</span><b>${sayi(o.top, 0)} ₺</b>
+    ${kz == null ? '' : `<span class="${kz >= 0 ? 'up' : 'down'}">${kz >= 0 ? 'Kâr' : 'Zarar'}: ${sayi(Math.abs(kz), 0)} ₺ (${yuzde(kz / o.mal * 100)})</span>`}</div>
+  ${o.satir.length ? `<div class="card block">${o.satir.map((s, i) => `<div class="kalem">${ikon(SAYFA[s.k.grup][2])}<div><b>${esc(s.k.ad)}</b><span class="sub">${sayi(s.x.adet, 6)} ${birim(s.x.id)}</span></div>
+      <div class="sag"><b>${sayi(s.deger, 0)} ₺</b>${s.x.odenen > 0 ? `<span class="${s.deger >= s.x.odenen ? 'up' : 'down'}">${yuzde((s.deger / s.x.odenen - 1) * 100)}</span>` : ''}</div><button data-psil="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>` : ''}
+  <div class="card"><h2>Ekle</h2><form id="ekle" class="form"><select name="id_" aria-label="Ne aldınız">${secenek(ids)}</select><input name="adet" type="number" step="any" min="0" placeholder="Miktar" required><input name="odenen" type="number" step="any" min="0" placeholder="Ödediğim ₺"><button class="ana">Ekle</button></form><p id="anlik" class="tip"></p></div>`;
+}
 function ozelSayfa() {
-  const o = ozelHesap(), ids = alinabilir();
-  return `<p class="not block">${ikon('user')} Bu sayfadaki bilgiler yalnız bu cihazda ve bu tarayıcıda saklanır, internete gönderilmez. Şifreli giriş henüz yok: cihazı kullanan herkes görebilir.</p>
-  <div class="card block"><h2>Param nerede?</h2>${dagilim()}
-   <div class="kaydir"><table>${o.satir.map((s, i) => `<tr><td>${esc(s.k.ad)}</td><td>${sayi(s.x.adet, 6)} adet</td><td>${sayi(s.deger, 0)} ₺</td><td class="${s.deger >= s.x.odenen ? 'up' : 'down'}">${s.x.odenen > 0 ? yuzde((s.deger / s.x.odenen - 1) * 100) : ''}</td><td><button data-psil="${i}">Sil</button></td></tr>`).join('')}</table></div>
-   <form id="ekle" class="form"><select name="id_" aria-label="Ne aldınız">${secenek(['gramaltin', ...ids.filter(i => i !== 'gramaltin')].filter(i => veri.items[i]))}</select><input name="adet" type="number" step="any" min="0" placeholder="Adet / gram" required><input name="odenen" type="number" step="any" min="0" placeholder="Ödediğiniz ₺ (isteğe bağlı)"><button class="ana">Ekle</button></form><p id="anlik" class="tip"></p></div>
-  <div class="card block"><h2>Geçmişte alsaydım?</h2>
-   <form id="als" class="form"><input name="tutar" type="number" min="1" value="100000" aria-label="Tutar (₺)"><select name="id_" aria-label="Ne alsaydım">${secenek(ids.filter(i => i !== 'egx30'))}</select><input name="ay" type="month" min="1970-01" value="${new Date().getFullYear() - 5}-01" aria-label="Ne zaman"><button class="ana">Hesapla</button></form>
-   <p id="als-sonuc" class="not"></p></div>
-  <div class="card block"><h2>Fiyat uyarılarım</h2>${uyarilar(true)}
-   <form id="uyar" class="form"><select name="id_" aria-label="Fiyat">${secenek(Object.keys(veri.items))}</select><select name="yon" aria-label="Yön"><option value="alt">altına inerse</option><option value="ust">üstüne çıkarsa</option></select><input name="seviye" type="number" step="any" min="0" placeholder="Fiyat" required><button class="ana">Uyarı ekle</button></form>
-   <p class="not">Uyarılar yalnız site açıkken çalışır.</p></div>
-  <div class="card"><h2>Yedek</h2><div class="form"><button id="indir">Yedeği indir</button><button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></div></div>`;
+  const ids = altinOnce(alinabilir());
+  const govde = sekme === 'birikim' ? birikimKart()
+    : sekme === 'gecmis' ? `<div class="card"><h2>Geçmişte alsaydım?</h2>
+      <form id="als" class="form"><select name="id_" aria-label="Ne alsaydım">${secenek(ids.filter(i => i !== 'egx30'))}</select><input name="tutar" type="number" min="1" value="100000" aria-label="Tutar (₺)"><input name="ay" type="month" min="1970-01" value="${new Date().getFullYear() - 5}-01" aria-label="Ne zaman"><button class="ana">Hesapla</button></form>
+      <p id="als-sonuc" class="sonuc"></p></div>`
+    : `<div class="card"><h2>Fiyat uyarılarım</h2>${uyarilar(true)}
+      <form id="uyar" class="form"><select name="id_" aria-label="Fiyat">${secenek(altinOnce(Object.keys(veri.items)))}</select><select name="yon" aria-label="Yön"><option value="alt">altına inerse</option><option value="ust">üstüne çıkarsa</option></select><input name="seviye" type="number" step="any" min="0" placeholder="Fiyat" required><button class="ana">Uyarı ekle</button></form>
+      <p class="not">Uyarılar yalnız site açıkken çalışır.</p></div>`;
+  return `<div class="dar"><div class="secim block">${Object.entries(SEKME).map(([k, v]) => `<button data-sekme="${k}" class="${k === sekme ? 'ana' : ''}">${v}</button>`).join('')}</div>${govde}
+    <p class="not">${ikon('user')} Bilgileriniz yalnız bu cihazda saklanır; bu cihazı kullanan herkes görebilir.</p>
+    <p class="not"><button id="indir">Yedeği indir</button> <button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></p></div>`;
 }
 
 /* ---------- tüm hisseler (TradingView'in hazır tablosu) ---------- */
@@ -285,9 +299,10 @@ function tazele() {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('[data-sekme],[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
-  if (t.dataset.piyasa) { piyasa = t.dataset.piyasa; tumHisseCiz(); }
+  if (t.dataset.sekme) { sekme = t.dataset.sekme; ciz(); }
+  else if (t.dataset.piyasa) { piyasa = t.dataset.piyasa; tumHisseCiz(); }
   else if (t.dataset.liste) { siralama = t.dataset.liste; tumHisseCiz(); }
   else if (t.dataset.kd) { kartDonem = +t.dataset.kd; ciz(); }
   else if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; ciz(); }

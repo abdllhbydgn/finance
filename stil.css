@@ -96,3 +96,8 @@ nav a.logo{color:var(--tx)}
 @media(max-width:760px){nav a.logo{display:none}}
 .secim{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tv{height:620px;margin-top:10px}.tv .tradingview-widget-container{height:100%}
 @media(max-width:760px){.tv{height:520px}}
+.dar{max-width:640px}.toplam b{display:block;font-size:34px;line-height:1.3}
+.kalem{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.kalem:last-child{border:0}
+.kalem .ic{color:var(--gold)}.kalem div{display:flex;flex-direction:column;min-width:0}.kalem .sag{margin-left:auto;text-align:right}.kalem button{padding:4px 9px}
+.sonuc{margin-top:12px;font-size:15px}.not button{font-size:12px;padding:5px 9px}
+@media(max-width:760px){.dar .form{grid-template-columns:minmax(0,1fr)}.toplam b{font-size:28px}}
