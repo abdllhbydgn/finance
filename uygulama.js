@@ -614,3 +614,6 @@ yukari.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 document.body.append(yukari);
 addEventListener('scroll', () => yukari.hidden = scrollY < 300, { passive: true });
 document.addEventListener('click', e => { if (e.target.closest('[data-bas]')) scrollTo(0, 0); });
+
+// Alt bilgideki sayfa linki: aynı sayfadayken de basılınca yazı görünsün diye en üste çıkar.
+document.addEventListener('click', e => { if (e.target.closest('footer a[href^="#"]')) scrollTo(0, 0); });
