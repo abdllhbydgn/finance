@@ -10,7 +10,7 @@ const LISTE = [
   ['microsoft', 'MSFT', 'Microsoft', 'hisse', 'USD'], ['egx30', '^CASE30', 'EGX 30 (Mısır)', 'hisse', 'puan'],
   ['ons', 'GC=F', 'Ons altın', 'altin', 'USD'], ['onsgumus', 'SI=F', 'Ons gümüş', 'altin', 'USD'],
   ['usdtry', 'TRY=X', 'Dolar / TL', 'doviz', 'TRY'], ['eurtry', 'EURTRY=X', 'Euro / TL', 'doviz', 'TRY'],
-  ['gbptry', 'GBPTRY=X', 'Sterlin / TL', 'doviz', 'TRY'], ['usdegp', 'EGP=X', 'Dolar / Mısır lirası', 'doviz', 'EGP'],
+  ['gbptry', 'GBPTRY=X', 'Sterlin / TL', 'doviz', 'TRY'], ['chftry', 'CHFTRY=X', 'İsviçre frangı / TL', 'doviz', 'TRY'], ['usdegp', 'EGP=X', 'Dolar / Mısır lirası', 'doviz', 'EGP'],
   ['spy', 'SPY', 'SPY — S&P 500 fonu', 'fon', 'USD'], ['qqq', 'QQQ', 'QQQ — Nasdaq fonu', 'fon', 'USD'],
   ['vt', 'VT', 'VT — Dünya hisse fonu', 'fon', 'USD'], ['gld', 'GLD', 'GLD — Altın fonu', 'fon', 'USD'],
   ['vfinx', 'VFINX', 'VFINX — Vanguard 500', 'fon', 'USD'],
