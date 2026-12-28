@@ -186,7 +186,7 @@ function ozelHesap() {
   });
   return { liste, top, mal, karli, grup, satir };
 }
-const RENK = { altin: '#e8b64c', doviz: '#4c8dff', hisse: '#2fcf8a', kripto: '#a879ff', fon: '#ff8a5c' };
+const RENK = { altin: '#c98500', doviz: '#3987e5', hisse: '#199e70', fon: '#d95926', kripto: '#9085e9' };
 function dagilim() {
   const o = ozelHesap();
   if (!o.liste.length) return '<p class="not">Henüz kayıt yok. “Bana Özel” sayfasından paranızı ekleyin.</p>';
@@ -265,6 +265,54 @@ async function tahmin() {
   el.innerHTML = `<h2>${VADE[vade]} sonrası için geçmişe dayalı aralık</h2><div class="secim suzgec">${Object.entries(VADE).map(([v, ad]) => `<button data-vade="${v}" class="${+v === vade ? 'ana' : ''}">${ad}</button>`).join('')}</div>
     ${bloklar.join('') || '<p class="not">Veri yüklenemedi.</p>'}
     <p class="not">Bu bir tahmin garantisi veya yatırım tavsiyesi değildir. Son 10 yılda fiyatlar nasıl değiştiyse onu gösterir: 10 dönemin yaklaşık 8’inde sonuç düşük ile yüksek arasında kalmıştır. O yıllarda TL hızlı değer kaybettiği için rakamlar yukarı eğilimlidir; gelecek farklı olabilir.</p>`;
+}
+// Varlık panosu: bugünkü değişim, başka paralarla karşılığı, dağılım ve son 12 ay
+async function pano() {
+  const o = ozelHesap();
+  if (!o.liste.length || !o.top) return;
+  const usdMu = s => (PB_ENDEKS[s.x.id] || s.k.pb) === 'USD';
+  const fx = 1 + (kalem('usdtry')?.ch || 0) / 100;
+  const fark = o.satir.reduce((t, s) => t + s.deger - s.deger / ((1 + (s.k.ch || 0) / 100) * (usdMu(s) ? fx : 1)), 0);
+  const kutu = (ad, v, sinif = '') => `<div><span class="sub">${ad}</span><b class="${sinif}">${v}</b></div>`;
+  const karsi = (id, ad, birimi, h) => kalem(id) ? kutu(ad, `${sayi(o.top / kalem(id).p, h)} ${birimi}`) : '';
+  let a = 0;
+  const gruplar = Object.keys(BOLUM).filter(g => o.grup[g]);
+  const dil = gruplar.map(g => `${RENK[g]} ${a / o.top * 100}% ${(a += o.grup[g]) / o.top * 100 - 0.6}%, var(--card) 0 ${a / o.top * 100}%`);
+  const bas = `<div class="card block"><h2>Varlık panom</h2>
+    <div class="kutular">${kutu('Bugünkü değişim', `${fark >= 0 ? '▲ +' : '▼ −'}${sayi(Math.abs(fark), 0)} ₺`, fark >= 0 ? 'up' : 'down')}${karsi('usdtry', 'Dolar karşılığı', '$', 0)}${karsi('eurtry', 'Euro karşılığı', '€', 0)}${karsi('gramaltin', 'Altın karşılığı', 'gram', 1)}</div>
+    <div class="dagit"><div class="donut" style="background:conic-gradient(${gruplar.length > 1 ? dil : RENK[gruplar[0]] + ' 0 100%'})"><span>Dağılım</span></div>
+      <div class="leg">${gruplar.map(g => `<div><i style="background:${RENK[g]}"></i>${BOLUM[g]}<span class="sub">${sayi(o.grup[g], 0)} ₺</span><b>%${sayi(o.grup[g] / o.top * 100, 1)}</b></div>`).join('')}</div></div>
+    <div id="pano-yil"></div></div>`;
+  const el = $('#pano');
+  if (!el) return;
+  el.innerHTML = bas;
+  // Elinizdekiler son 12 ayda aynı olsaydı ay ay ne ederdi
+  const usd = await uzunSeri('usdtry');
+  const seriler = await Promise.all(o.satir.map(async s => ({ s, d: await uzunSeri(s.x.id) })));
+  // O ay veri yoksa bilinen son ayın değeri kullanılır
+  const son = (d, ay) => [...d].reverse().find(x => x[0].slice(0, 7) <= ay)?.[1];
+  const t = new Date(), noktalar = [];
+  for (let i = 12; i >= 1; i--) {
+    const ay = new Date(Date.UTC(t.getFullYear(), t.getMonth() - i, 1)).toISOString().slice(0, 7);
+    let top = 0;
+    for (const { s, d } of seriler) {
+      const f = usdMu(s) ? son(usd, ay) : (PB_ENDEKS[s.x.id] || s.k.pb) === 'EGP' ? null : 1;
+      const fiyati = son(d, ay);
+      if (!fiyati || !f) return;
+      top += s.x.adet * fiyati * f;
+    }
+    noktalar.push([ay, top]);
+  }
+  noktalar.push(['Bugün', o.top]);
+  const yer = $('#pano-yil');
+  if (!yer) return;
+  const en = Math.min(...noktalar.map(n => n[1])), ust = Math.max(...noktalar.map(n => n[1])), ara = ust - en || 1;
+  const x = i => 4 + i * 392 / 12, y = v => 104 - (v - en) / ara * 92;
+  const ad = m => m === 'Bugün' ? m : tarih(m);
+  yer.innerHTML = `<h3>Son 12 ay <span class="sub">(bugün elinizdekiler aynı olsaydı)</span></h3>
+    <svg viewBox="0 0 400 112" role="img" aria-label="Son 12 ayda toplam değer"><polyline points="${noktalar.map((n, i) => `${x(i)},${y(n[1])}`).join(' ')}" fill="none" stroke="#c98500" stroke-width="2"/>
+    ${noktalar.map((n, i) => `<g><rect x="${x(i) - 16}" y="0" width="32" height="112" fill="transparent"/><circle cx="${x(i)}" cy="${y(n[1])}" r="3" fill="#c98500"/><title>${ad(n[0])}: ${sayi(n[1], 0)} ₺</title></g>`).join('')}</svg>
+    <div class="uclar"><span class="sub">${ad(noktalar[0][0])}: ${sayi(noktalar[0][1], 0)} ₺</span><span class="sub">Bugün: ${sayi(o.top, 0)} ₺</span></div>`;
 }
 async function alsaydim() {
   const f = $('#als'), id = f.id_.value, tutar = +f.tutar.value, ay = f.ay.value, sonuc = $('#als-sonuc');
@@ -394,7 +442,8 @@ function ciz() {
   } else if (s === 'ozel') {
     ic.innerHTML = ozelSayfa();
     if (sekme === 'birikim') {
-      ic.innerHTML = `<div class="ozel-iki">${ic.innerHTML}<div class="card" id="tahmin"></div></div>`;
+      ic.innerHTML = `<div class="ozel-iki">${ic.innerHTML}<div class="sag-sutun"><div id="pano"></div><div class="card" id="tahmin"></div></div></div>`;
+      pano();
       tahmin();
     }
     if (sekme === 'karsi') karsilastir();
