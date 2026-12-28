@@ -120,3 +120,4 @@ nav a.logo{color:var(--tx)}
 .dagit{display:flex;align-items:center;gap:16px;margin:12px 0}.dagit .donut{flex:none}.dagit .leg{flex:1;min-width:0}.dagit .leg div{display:flex;align-items:center;gap:8px}.dagit .leg i{width:10px;height:10px;border-radius:3px;flex:none}.dagit .leg b{margin-left:auto}
 #pano svg{width:100%;height:auto;display:block}#pano h3{font-size:14px;margin:6px 0}.uclar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}@media(min-width:1200px){.sag-sutun{margin-top:52px}}
 @media(max-width:760px){.dagit{flex-wrap:wrap;justify-content:center}.dagit .leg{flex-basis:100%}}
+.kilit{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:360px;margin:0 auto;padding:28px 20px}.kilit .ic{width:34px;height:34px;color:var(--gold)}.kilit input,.kilit button{width:100%}.kilit input{text-align:center;font-size:18px;letter-spacing:4px}.kilit p{margin:0;min-height:18px}

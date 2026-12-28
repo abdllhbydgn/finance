@@ -168,6 +168,19 @@ function donemTablo(ids) {
 }
 
 /* ---------- Bana Özel ---------- */
+// Basit ekran kilidi: şifre kodda açık durmaz, yalnız özeti vardır. Sunucu olmadığı için tam güvenlik sağlamaz.
+const KILIT = { tuz: 'c1b6ef2e987b821ac8d7193db5a2bf84', ozet: 'fe7aa5fcf1eb8e677b8ead95c4355fc69263560ab19cc169af5596a136dc3672' };
+const acik = () => sessionStorage.getItem('fin_acik') === KILIT.ozet;
+const kilitEkrani = () => `<form id="kilit" class="card dar kilit">${ikon('user')}<h2>Bu bölüm şifreli</h2><input name="sifre" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre" required><button class="ana">Aç</button><p class="down" role="alert"></p></form>`;
+async function sifreDene(f) {
+  const kod = new TextEncoder(), tuz = kod.encode(KILIT.tuz);
+  const anahtar = await crypto.subtle.importKey('raw', kod.encode(f.sifre.value), 'PBKDF2', false, ['deriveBits']);
+  const bit = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: tuz, iterations: 600000, hash: 'SHA-256' }, anahtar, 256);
+  const ozet = [...new Uint8Array(bit)].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (ozet !== KILIT.ozet) { f.querySelector('p').textContent = 'Şifre yanlış.'; f.sifre.select(); return; }
+  sessionStorage.setItem('fin_acik', ozet);
+  ciz();
+}
 const kur = pb => pb === 'USD' ? kalem('usdtry')?.p : pb === 'EGP' ? kalem('egptry')?.p : 1;
 const PB_ENDEKS = { sp500: 'USD', nasdaq: 'USD', egx30: 'EGP', bist100: 'TRY', bist30: 'TRY' };
 const alinabilir = () => Object.keys(veri.items).filter(id => id !== 'usdegp');
@@ -371,7 +384,7 @@ function ozelSayfa() {
       <p class="not">Uyarılar yalnız site açıkken çalışır.</p></div>`;
   return `<div class="dar"><div class="secim block">${Object.entries(SEKME).map(([k, v]) => `<button data-sekme="${k}" class="${k === sekme ? 'ana' : ''}">${v}</button>`).join('')}</div>${govde}
     <p class="not">${ikon('user')} Bilgileriniz yalnız bu cihazda saklanır; bu cihazı kullanan herkes görebilir.</p>
-    <p class="not"><button id="indir">Yedeği indir</button> <button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></p></div>`;
+    <p class="not"><button id="kilitle">Kilitle</button> <button id="indir">Yedeği indir</button> <button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></p></div>`;
 }
 
 /* ---------- para çevirici ---------- */
@@ -438,7 +451,10 @@ function ciz() {
     secili.ozet ||= 'gramaltin';
     ic.innerHTML = `${filtre()}<section class="cards">${['bist100', 'gramaltin', 'usdtry', 'eurtry', 'egptry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
      <section class="grid"><div class="card" id="grafik"></div><div class="card"><h2>Takip listem</h2><table>${IZLE.map(i => { const k = kalem(i); return k ? `<tr><td>${k.ad}</td><td>${fiyat(k.p, k.pb)}</td><td>${degisim(k.ch)}</td></tr>` : ''; }).join('')}</table></div></section>
-     <section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>`;
+     ${acik() ? `<section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>` : ''}`;
+  } else if (s === 'ozel' && !acik()) {
+    // Yenilemede yazılan şifre silinmesin
+    if (!$('#kilit')) ic.innerHTML = kilitEkrani();
   } else if (s === 'ozel') {
     ic.innerHTML = ozelSayfa();
     if (sekme === 'birikim') {
@@ -469,9 +485,10 @@ function tazele() {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-vade],[data-yil],[data-sekme],[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('#kilitle,[data-vade],[data-yil],[data-sekme],[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
-  if (t.dataset.vade) { vade = +t.dataset.vade; tahmin(); }
+  if (t.id === 'kilitle') { sessionStorage.removeItem('fin_acik'); ciz(); }
+  else if (t.dataset.vade) { vade = +t.dataset.vade; tahmin(); }
   else if (t.dataset.yil) { yil = +t.dataset.yil; ciz(); }
   else if (t.dataset.sekme) { sekme = t.dataset.sekme; ciz(); }
   else if (t.dataset.piyasa) { piyasa = t.dataset.piyasa; tumHisseCiz(); }
@@ -494,6 +511,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target;
+  if (f.id === 'kilit') return sifreDene(f);
   if (f.id === 'als') return alsaydim();
   if (f.id === 'ekle' && +f.adet.value > 0 && +f.odenen.value >= 0) yaz('portfoy', [...oku('portfoy', []), { id: f.id_.value, adet: +f.adet.value, odenen: +f.odenen.value }]);
   if (f.id === 'uyar' && +f.seviye.value > 0) yaz('uyari', [...oku('uyari', []), { id: f.id_.value, yon: f.yon.value, seviye: +f.seviye.value }]);
