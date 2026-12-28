@@ -123,3 +123,20 @@ nav a.logo{color:var(--tx)}
 .kilit{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:360px;margin:0 auto;padding:28px 20px}.kilit .ic{width:34px;height:34px;color:var(--gold)}.kilit input,.kilit button{width:100%}.kilit input{text-align:center;font-size:18px;letter-spacing:4px}.kilit p{margin:0;min-height:18px}
 
 #admin{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}#admin .ic{width:16px;height:16px}
+
+/* Telefon: parmakla rahat basma, yazarken yakınlaşmama, okunur tablo */
+@media(max-width:760px){
+ input,select{font-size:16px}
+ button{min-height:36px}
+ .ranges{flex-wrap:nowrap;overflow-x:auto}
+ .ranges b{flex:1 0 auto;text-align:center;padding:9px 6px}
+ .ranges.block b{flex:0 0 auto;padding:9px 12px}
+ .dar>.secim{display:grid;grid-template-columns:1fr 1fr}
+ footer a,.ab-ust>div:nth-child(2) a{display:inline-block;padding:7px 0}
+ .ab-ust>div:nth-child(2) a{display:block}
+ .grup a{padding:0}
+ .kalem .sag{flex:none;white-space:nowrap}
+ #yukari{width:40px;height:40px;font-size:20px}
+ .tv{overflow-x:auto}
+ .tv .tradingview-widget-container{min-width:1800px}
+}

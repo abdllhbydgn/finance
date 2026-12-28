@@ -36,7 +36,7 @@ const yaz = (k, v) => localStorage.setItem('fin_' + k, JSON.stringify(v));
 const sayi = (v, h) => v.toLocaleString('tr-TR', { maximumFractionDigits: h ?? (Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 1 ? 2 : 6) });
 const SEMBOL = { TRY: ' ₺', USD: ' $', EGP: ' E£', puan: '' };
 const fiyat = (v, pb) => sayi(v) + (SEMBOL[pb] ?? '');
-const yuzde = v => `${v < 0 ? '−' : '+'}%${sayi(Math.abs(v), 1)}`;
+const yuzde = v => { const x = Math.round(v * 10) / 10; return `${x < 0 ? '−' : '+'}%${sayi(Math.abs(x), 1)}`; };
 const degisim = c => c == null ? '<span class="sub">—</span>' : `<span class="${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '▲' : '▼'} %${sayi(Math.abs(c), 2)}</span>`;
 const zaman = t => new Date(t * 1000).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const tarih = s => s.split('-').reverse().join('.');
