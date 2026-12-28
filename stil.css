@@ -104,3 +104,7 @@ nav a.logo{color:var(--tx)}
 .bolum .bas{display:flex;align-items:center;gap:10px}.bolum .bas h2{margin:0}.bolum .bas .ic{color:var(--gold)}.bolum .bas b{margin-left:auto}.bolum .kalem:first-of-type{margin-top:6px}
 .suzgec{margin:0 0 6px;gap:6px}.suzgec button{padding:6px 10px;font-size:13px}.donem{min-width:0;width:100%}.donem td:last-child{text-align:right;white-space:nowrap;font-size:15px}
 nav a.logo{font-size:21px}nav a.logo .logo-im{width:43px;height:43px}nav a.logo small{font-size:11.5px}
+#ara{width:100%;margin:4px 0 8px;color-scheme:dark}.uzun{max-height:520px;overflow-y:auto;color-scheme:dark}.donem tr{cursor:pointer}.donem tr[hidden]{display:none}
+.grup{border-top:2px solid var(--gold);margin-top:14px;padding:18px 0 8px;text-align:center}.grup>b{display:block;font-size:11px;letter-spacing:3px;color:var(--mut,#8b95a7);margin-bottom:12px}
+.grup>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:16px 26px}.grup img{height:30px;display:block}.grup img.ar{height:42px}.grup svg{width:30px;height:30px;display:block}
+.grup a.fin{display:flex;align-items:center;gap:8px;color:var(--tx);text-align:left;font-weight:700;font-size:17px;line-height:1.1;padding:0;margin:0}.grup a.fin .logo-im{width:36px;height:36px}.grup a.fin small{display:block;font-size:9px;letter-spacing:3px;color:var(--gold)}

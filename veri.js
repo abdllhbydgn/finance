@@ -19,6 +19,117 @@ const LISTE = [
   ['xrp', 'XRP-USD', 'XRP', 'kripto', 'USD'], ['ada', 'ADA-USD', 'Cardano', 'kripto', 'USD'],
   ['doge', 'DOGE-USD', 'Dogecoin', 'kripto', 'USD'], ['avax', 'AVAX-USD', 'Avalanche', 'kripto', 'USD'],
 ];
+// Ek hisse ve fonlar (gün içi grafik indirilmez, istek sayısı az kalsın)
+const EK = [["akbnk","AKBNK.IS","AKBNK","hisse","TRY"],
+  ["isctr","ISCTR.IS","ISCTR","hisse","TRY"],
+  ["ykbnk","YKBNK.IS","YKBNK","hisse","TRY"],
+  ["vakbn","VAKBN.IS","VAKBN","hisse","TRY"],
+  ["halkb","HALKB.IS","HALKB","hisse","TRY"],
+  ["tskb","TSKB.IS","TSKB","hisse","TRY"],
+  ["albrk","ALBRK.IS","ALBRK","hisse","TRY"],
+  ["skbnk","SKBNK.IS","SKBNK","hisse","TRY"],
+  ["kchol","KCHOL.IS","KCHOL","hisse","TRY"],
+  ["sahol","SAHOL.IS","SAHOL","hisse","TRY"],
+  ["dohol","DOHOL.IS","DOHOL","hisse","TRY"],
+  ["alark","ALARK.IS","ALARK","hisse","TRY"],
+  ["aghol","AGHOL.IS","AGHOL","hisse","TRY"],
+  ["tkfen","TKFEN.IS","TKFEN","hisse","TRY"],
+  ["enkai","ENKAI.IS","ENKAI","hisse","TRY"],
+  ["sise","SISE.IS","SISE","hisse","TRY"],
+  ["eregl","EREGL.IS","EREGL","hisse","TRY"],
+  ["krdmd","KRDMD.IS","KRDMD","hisse","TRY"],
+  ["tuprs","TUPRS.IS","TUPRS","hisse","TRY"],
+  ["petkm","PETKM.IS","PETKM","hisse","TRY"],
+  ["sasa","SASA.IS","SASA","hisse","TRY"],
+  ["hekts","HEKTS.IS","HEKTS","hisse","TRY"],
+  ["gubrf","GUBRF.IS","GUBRF","hisse","TRY"],
+  ["froto","FROTO.IS","FROTO","hisse","TRY"],
+  ["toaso","TOASO.IS","TOASO","hisse","TRY"],
+  ["doas","DOAS.IS","DOAS","hisse","TRY"],
+  ["ttrak","TTRAK.IS","TTRAK","hisse","TRY"],
+  ["otkar","OTKAR.IS","OTKAR","hisse","TRY"],
+  ["asuzu","ASUZU.IS","ASUZU","hisse","TRY"],
+  ["arclk","ARCLK.IS","ARCLK","hisse","TRY"],
+  ["vestl","VESTL.IS","VESTL","hisse","TRY"],
+  ["vesbe","VESBE.IS","VESBE","hisse","TRY"],
+  ["bimas","BIMAS.IS","BIMAS","hisse","TRY"],
+  ["mgros","MGROS.IS","MGROS","hisse","TRY"],
+  ["sokm","SOKM.IS","SOKM","hisse","TRY"],
+  ["ccola","CCOLA.IS","CCOLA","hisse","TRY"],
+  ["aefes","AEFES.IS","AEFES","hisse","TRY"],
+  ["ulker","ULKER.IS","ULKER","hisse","TRY"],
+  ["tcell","TCELL.IS","TCELL","hisse","TRY"],
+  ["ttkom","TTKOM.IS","TTKOM","hisse","TRY"],
+  ["pgsus","PGSUS.IS","PGSUS","hisse","TRY"],
+  ["tavhl","TAVHL.IS","TAVHL","hisse","TRY"],
+  ["clebi","CLEBI.IS","CLEBI","hisse","TRY"],
+  ["ekgyo","EKGYO.IS","EKGYO","hisse","TRY"],
+  ["isgyo","ISGYO.IS","ISGYO","hisse","TRY"],
+  ["oyakc","OYAKC.IS","OYAKC","hisse","TRY"],
+  ["cimsa","CIMSA.IS","CIMSA","hisse","TRY"],
+  ["akcns","AKCNS.IS","AKCNS","hisse","TRY"],
+  ["bucim","BUCIM.IS","BUCIM","hisse","TRY"],
+  ["enjsa","ENJSA.IS","ENJSA","hisse","TRY"],
+  ["aksen","AKSEN.IS","AKSEN","hisse","TRY"],
+  ["zoren","ZOREN.IS","ZOREN","hisse","TRY"],
+  ["odas","ODAS.IS","ODAS","hisse","TRY"],
+  ["aydem","AYDEM.IS","AYDEM","hisse","TRY"],
+  ["gwind","GWIND.IS","GWIND","hisse","TRY"],
+  ["astor","ASTOR.IS","ASTOR","hisse","TRY"],
+  ["kontr","KONTR.IS","KONTR","hisse","TRY"],
+  ["yeotk","YEOTK.IS","YEOTK","hisse","TRY"],
+  ["smrtg","SMRTG.IS","SMRTG","hisse","TRY"],
+  ["eupwr","EUPWR.IS","EUPWR","hisse","TRY"],
+  ["alfas","ALFAS.IS","ALFAS","hisse","TRY"],
+  ["gesan","GESAN.IS","GESAN","hisse","TRY"],
+  ["miatk","MIATK.IS","MIATK","hisse","TRY"],
+  ["logo","LOGO.IS","LOGO","hisse","TRY"],
+  ["mavi","MAVI.IS","MAVI","hisse","TRY"],
+  ["mpark","MPARK.IS","MPARK","hisse","TRY"],
+  ["selec","SELEC.IS","SELEC","hisse","TRY"],
+  ["deva","DEVA.IS","DEVA","hisse","TRY"],
+  ["ecilc","ECILC.IS","ECILC","hisse","TRY"],
+  ["aksa","AKSA.IS","AKSA","hisse","TRY"],
+  ["ansgr","ANSGR.IS","ANSGR","hisse","TRY"],
+  ["tursg","TURSG.IS","TURSG","hisse","TRY"],
+  ["agesa","AGESA.IS","AGESA","hisse","TRY"],
+  ["kcaer","KCAER.IS","KCAER","hisse","TRY"],
+  ["brsan","BRSAN.IS","BRSAN","hisse","TRY"],
+  ["cemts","CEMTS.IS","CEMTS","hisse","TRY"],
+  ["ismen","ISMEN.IS","ISMEN","hisse","TRY"],
+  ["bryat","BRYAT.IS","BRYAT","hisse","TRY"],
+  ["quagr","QUAGR.IS","QUAGR","hisse","TRY"],
+  ["karsn","KARSN.IS","KARSN","hisse","TRY"],
+  ["tmsn","TMSN.IS","TMSN","hisse","TRY"],
+  ["gldtr","GLDTR.IS","GLDTR — Altın BYF","fon","TRY"],
+  ["gmstr","GMSTR.IS","GMSTR — Gümüş BYF","fon","TRY"],
+  ["zgold","ZGOLD.IS","ZGOLD — Ziraat Altın BYF","fon","TRY"],
+  ["zpx30","ZPX30.IS","ZPX30 — BIST 30 BYF","fon","TRY"],
+  ["usdtr","USDTR.IS","USDTR — Dolar BYF","fon","TRY"],
+  ["zplib","ZPLIB.IS","ZPLIB — Likit BYF","fon","TRY"],
+  ["zre20","ZRE20.IS","ZRE20 — Getiri endeksi BYF","fon","TRY"],
+  ["voo","VOO","VOO — S&P 500","fon","USD"],
+  ["vti","VTI","VTI — ABD toplam piyasa","fon","USD"],
+  ["dia","DIA","DIA — Dow Jones","fon","USD"],
+  ["iwm","IWM","IWM — Küçük şirketler","fon","USD"],
+  ["vxus","VXUS","VXUS — ABD dışı dünya","fon","USD"],
+  ["vea","VEA","VEA — Gelişmiş ülkeler","fon","USD"],
+  ["vwo","VWO","VWO — Gelişen ülkeler","fon","USD"],
+  ["bnd","BND","BND — Tahvil","fon","USD"],
+  ["agg","AGG","AGG — Tahvil piyasası","fon","USD"],
+  ["tlt","TLT","TLT — Uzun vadeli tahvil","fon","USD"],
+  ["shy","SHY","SHY — Kısa vadeli tahvil","fon","USD"],
+  ["schd","SCHD","SCHD — Temettü","fon","USD"],
+  ["vym","VYM","VYM — Yüksek temettü","fon","USD"],
+  ["vnq","VNQ","VNQ — Gayrimenkul","fon","USD"],
+  ["xlk","XLK","XLK — Teknoloji","fon","USD"],
+  ["xlf","XLF","XLF — Finans","fon","USD"],
+  ["xle","XLE","XLE — Enerji","fon","USD"],
+  ["xlv","XLV","XLV — Sağlık","fon","USD"],
+  ["smh","SMH","SMH — Yarı iletken","fon","USD"],
+  ["iau","IAU","IAU — Altın","fon","USD"],
+  ["slv","SLV","SLV — Gümüş","fon","USD"],
+  ["arkk","ARKK","ARKK — Yenilikçi şirketler","fon","USD"]];
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 async function al(url, tip = 'json') {
   for (let i = 0; i < 3; i++) {
@@ -68,10 +179,12 @@ async function tufe() {
   const eskiSon = fs.existsSync('veri/son.json') ? JSON.parse(fs.readFileSync('veri/son.json')) : { items: {} };
   const items = {}, uzun = {};
   let alinan = 0;
-  for (const [id, sembol, ad, grup, pb] of LISTE) {
+  const ekSet = new Set(EK.map(x => x[0]));
+  for (const [id, sembol, ad, grup, pb] of [...LISTE, ...EK]) {
+    await bekle(100);
     const hepsi = await yahoo(sembol, 'period1=0&period2=2000000000&interval=1mo');
     const yil = await yahoo(sembol, 'range=1y&interval=1d');
-    const bugun = await yahoo(sembol, 'range=1d&interval=15m');
+    const bugun = ekSet.has(id) ? null : await yahoo(sembol, 'range=1d&interval=15m');
     if (!yil) { if (eskiSon.items[id]) items[id] = { ...eskiSon.items[id], hata: true }; console.log(id, 'ALINAMADI'); continue; }
     alinan++;
     const suz = d => grup === 'kripto' ? d : temizle(d);
@@ -107,12 +220,16 @@ async function tufe() {
     if (uzun[a] && uzun[b]) uzun[id] = es(uzun[a], uzun[b]);
   }
   hesapla('gramaltin', 'Gram altın', 'altin', 'TRY', 'ons', 'usdtry', (o, k) => o / OZ * k, (a, b) => a * b);
+  // Has altın değeri = ağırlık × ayar; kuyumcu işçiliği ve makası dahil değildir
+  for (const [id, ad, kat] of [['ceyrek', 'Çeyrek altın', 1.754 * 0.916], ['yarim', 'Yarım altın', 3.508 * 0.916], ['tam', 'Tam altın', 7.016 * 0.916],
+    ['cumhuriyet', 'Cumhuriyet altını', 7.216 * 0.916], ['gram22', '22 ayar (gram)', 0.916], ['gram14', '14 ayar (gram)', 0.585]])
+    hesapla(id, ad, 'altin', 'TRY', 'gramaltin', 'gramaltin', x => x * kat, a => a);
   hesapla('gramgumus', 'Gram gümüş', 'altin', 'TRY', 'onsgumus', 'usdtry', (o, k) => o / OZ * k, (a, b) => a * b);
   hesapla('gramegp', 'Gram altın (Mısır lirası)', 'altin', 'EGP', 'ons', 'usdegp', (o, k) => o / OZ * k, (a, b) => a * b);
   hesapla('egptry', 'Mısır lirası / TL', 'doviz', 'TRY', 'usdtry', 'usdegp', (t, e) => t / e, (a, b) => a / b);
 
   // Kaynak çoğunlukla cevap vermiyorsa eski dosya ve eski saati kalsın.
-  if (alinan < LISTE.length * 0.8) { console.error('Veri alınamadı, dosyalar değiştirilmedi.'); process.exit(1); }
+  if (alinan < (LISTE.length + EK.length) * 0.8) { console.error('Veri alınamadı, dosyalar değiştirilmedi.'); process.exit(1); }
   // Kısmi hatada geçmiş kısalmasın: eski dosyayla birleştir, yeni değer geçerli.
   for (const [id, d] of Object.entries(uzun)) {
     const yol = `veri/g/${id}.json`, eski = fs.existsSync(yol) ? JSON.parse(fs.readFileSync(yol)) : [];
