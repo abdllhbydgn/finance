@@ -9,9 +9,9 @@ const METIN = {
     <h2>Ne yapmaz?</h2><p>Alım satım yapmaz, para tutmaz ve yatırım tavsiyesi vermez.</p>`],
   gizlilik: ['KVKK ve Gizlilik', `<p>Sorumlu: NSCS. Başvuru için aşağıdaki iletişim adreslerini kullanabilirsiniz.</p>
     <h2>Hangi bilgiler tutulur?</h2><p>Üyelik ve form yoktur. “Bana Özel” bölümüne yazdığınız birikim ve uyarılar yalnız kendi cihazınızın tarayıcısında saklanır; bize gönderilmez. Bu bilgileri göremeyiz.</p>
-    <h2>Başka kimlerle bağlantı kurulur?</h2><p>Site GitHub Pages üzerinde barınır; sayfayı açtığınızda barındırma hizmeti IP adresiniz gibi teknik bilgileri kaydedebilir. Anlık kripto fiyatları tarayıcınızdan doğrudan Binance’e istek gönderilerek alınır; Binance de IP adresinizi görür.</p>
+    <h2>Başka kimlerle bağlantı kurulur?</h2><p>Site GitHub Pages üzerinde barınır; sayfayı açtığınızda barındırma hizmeti IP adresiniz gibi teknik bilgileri kaydedebilir. Anlık kripto fiyatları tarayıcınızdan doğrudan Binance’e istek gönderilerek alınır; Binance de IP adresinizi görür. Hisse sayfasındaki tablo TradingView’den yüklenir; TradingView IP adresinizi görür ve kendi kurallarına göre çerez kullanabilir.</p>
     <h2>Haklarınız</h2><p>6698 sayılı KVKK’nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme haklarınız vardır. Cihazınızdaki kayıtları tarayıcının site verilerini temizleyerek siz de silebilirsiniz.</p>`],
-  cerez: ['Çerezler', '<p>Bu site çerez kullanmaz; reklam ve ziyaretçi izleme aracı yoktur. Yalnız sizin girdiğiniz bilgiler tarayıcınızın yerel hafızasında tutulur.</p>'],
+  cerez: ['Çerezler', '<p>Sitenin kendisi çerez, reklam veya ziyaretçi izleme aracı kullanmaz. Girdiğiniz bilgiler tarayıcınızın yerel hafızasında tutulur.</p><p>Yalnız Hisse sayfasındaki tablo TradingView’den gelir; TradingView kendi kurallarına göre çerez kullanabilir.</p>'],
   sartlar: ['Yasal Uyarı', `<p>Buradaki bilgiler yalnız bilgilendirme içindir, yatırım danışmanlığı kapsamında değildir. Alım satım kararı ve riski size aittir.</p>
     <p>Fiyatlar ücretsiz üçüncü taraf kaynaklardan alınır; gecikmeli, eksik veya hatalı olabilir. İşlem yapmadan önce fiyatı bankanızdan veya aracı kurumunuzdan doğrulayın. Geçmiş getiri geleceği göstermez.</p>`],
   iletisim: ['İletişim', `<h2>E-posta</h2><p>${POSTA}</p><h2>Telefon</h2><p>${TELEFON}</p>`],
@@ -229,12 +229,36 @@ function ozelSayfa() {
   <div class="card"><h2>Yedek</h2><div class="form"><button id="indir">Yedeği indir</button><button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></div></div>`;
 }
 
+/* ---------- tüm hisseler (TradingView'in hazır tablosu) ---------- */
+// Tablo #icerik dışında durur; fiyatlar yenilenirken yeniden yüklenmez.
+const PIYASA = { turkey: 'Türkiye', egypt: 'Mısır', america: 'ABD' };
+const SIRA = { general: 'Tümü', top_gainers: 'En çok yükselen', top_losers: 'En çok düşen' };
+let piyasa = 'turkey', siralama = 'general', tumHazir = false;
+function tumHisseGoster(acik) {
+  const kutu = $('#tum');
+  kutu.hidden = !acik;
+  if (acik && !tumHazir) tumHisseCiz();
+}
+function tumHisseCiz() {
+  tumHazir = true;
+  const dugme = (liste, ad, secili) => `<div class="secim">${Object.entries(liste).map(([k, v]) => `<button data-${ad}="${k}" class="${k === secili ? 'ana' : ''}">${v}</button>`).join('')}</div>`;
+  $('#tum').innerHTML = `<div class="card block"><h2>Tüm hisseler</h2>${dugme(PIYASA, 'piyasa', piyasa)}${dugme(SIRA, 'liste', siralama)}
+    <div class="tv"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div></div>
+    <p class="not">Tablo <a href="https://tr.tradingview.com/" target="_blank" rel="noopener">TradingView</a> tarafından sağlanır; yüklenmesi biraz sürebilir. Sütun başlığına basınca sıralar, yana kaydırınca dönem getirileri görünür. Türkiye’de haftalık ve 1 aylık sütunlar boş gelir.</p></div>`;
+  const sc = document.createElement('script');
+  sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-screener.js';
+  sc.async = true;
+  sc.textContent = JSON.stringify({ width: '100%', height: '100%', market: piyasa, defaultScreen: siralama, defaultColumn: 'performance', showToolbar: true, colorTheme: 'dark', locale: 'tr', isTransparent: true });
+  $('#tum .tradingview-widget-container').append(sc);
+}
+
 /* ---------- çizim ---------- */
 const IZLE = ['eurtry', 'usdegp', 'ons', 'sp500', 'egx30', 'eth'];
 function ciz() {
   const s = sayfa();
   $('#menu').innerHTML = `<a class="logo" href="#ozet">${MARKA}</a>` + Object.entries(SAYFA).map(([k, v]) => `<a href="#${k}" class="${k === s ? 'on' : ''} ${k === 'ozel' ? 'sep' : ''}">${ikon(v[2])}${v[0]}</a>`).join('');
   $('#baslik').textContent = SAYFA[s]?.[1] || METIN[s][0];
+  tumHisseGoster(s === 'hisse');
   if (METIN[s]) { $('#guncel').textContent = ''; $('#icerik').innerHTML = `<div class="card metin">${METIN[s][1]}</div>`; return; }
   if (!veri.t) return;
   $('#guncel').textContent = `Fiyat dosyası: ${zaman(veri.t)}${Date.now() / 1000 - veri.t > 3600 ? ' — güncel değil!' : ''}`;
@@ -261,9 +285,11 @@ function tazele() {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('[data-piyasa],[data-liste],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
-  if (t.dataset.kd) { kartDonem = +t.dataset.kd; ciz(); }
+  if (t.dataset.piyasa) { piyasa = t.dataset.piyasa; tumHisseCiz(); }
+  else if (t.dataset.liste) { siralama = t.dataset.liste; tumHisseCiz(); }
+  else if (t.dataset.kd) { kartDonem = +t.dataset.kd; ciz(); }
   else if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; ciz(); }
   else if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   else if (t.dataset.ar) { aralik = t.dataset.ar; grafik(secili[sayfa()]); }

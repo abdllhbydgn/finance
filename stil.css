@@ -94,3 +94,5 @@ footer a{color:var(--mut);text-decoration:none;overflow-wrap:anywhere}footer a:h
 @media(max-width:760px){.ab-ust{grid-template-columns:minmax(0,1fr)}}
 nav a.logo{color:var(--tx)}
 @media(max-width:760px){nav a.logo{display:none}}
+.secim{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tv{height:620px;margin-top:10px}.tv .tradingview-widget-container{height:100%}
+@media(max-width:760px){.tv{height:520px}}
