@@ -103,3 +103,4 @@ nav a.logo{color:var(--tx)}
 @media(max-width:760px){.dar .form{grid-template-columns:minmax(0,1fr)}.toplam b{font-size:28px}}
 .bolum .bas{display:flex;align-items:center;gap:10px}.bolum .bas h2{margin:0}.bolum .bas .ic{color:var(--gold)}.bolum .bas b{margin-left:auto}.bolum .kalem:first-of-type{margin-top:6px}
 .suzgec{margin:0 0 6px;gap:6px}.suzgec button{padding:6px 10px;font-size:13px}.donem{min-width:0;width:100%}.donem td:last-child{text-align:right;white-space:nowrap;font-size:15px}
+nav a.logo{font-size:21px}nav a.logo .logo-im{width:43px;height:43px}nav a.logo small{font-size:11.5px}

@@ -5,7 +5,7 @@ const OZ = 31.1035;
 const LISTE = [
   ['bist100', 'XU100.IS', 'BIST 100', 'hisse', 'puan'], ['bist30', 'XU030.IS', 'BIST 30', 'hisse', 'puan'],
   ['thy', 'THYAO.IS', 'Türk Hava Yolları', 'hisse', 'TRY'], ['aselsan', 'ASELS.IS', 'Aselsan', 'hisse', 'TRY'],
-  ['garanti', 'GARAN.IS', 'Garanti BBVA', 'hisse', 'TRY'], ['sp500', '^GSPC', 'S&P 500 (ABD)', 'hisse', 'puan'],
+  ['garanti', 'GARAN.IS', 'Garanti BBVA', 'hisse', 'TRY'], ['ktlev', 'KTLEV.IS', 'Katılımevim', 'hisse', 'TRY'], ['sp500', '^GSPC', 'S&P 500 (ABD)', 'hisse', 'puan'],
   ['nasdaq', '^IXIC', 'Nasdaq (ABD)', 'hisse', 'puan'], ['apple', 'AAPL', 'Apple', 'hisse', 'USD'],
   ['microsoft', 'MSFT', 'Microsoft', 'hisse', 'USD'], ['egx30', '^CASE30', 'EGX 30 (Mısır)', 'hisse', 'puan'],
   ['ons', 'GC=F', 'Ons altın', 'altin', 'USD'], ['onsgumus', 'SI=F', 'Ons gümüş', 'altin', 'USD'],
