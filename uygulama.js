@@ -355,42 +355,27 @@ async function tahmin() {
   const el = $('#tahmin');
   if (!el) return;
   el.innerHTML = `<h2>${VADE[vade]} sonrası için geçmişe dayalı aralık</h2><div class="secim suzgec">${Object.entries(VADE).map(([v, ad]) => `<button data-vade="${v}" class="${+v === vade ? 'ana' : ''}">${ad}</button>`).join('')}</div>
-    ${bloklar.join('') || '<p class="not">Veri yüklenemedi.</p>'}
+    <div class="tahlar">${bloklar.join('') || '<p class="not">Veri yüklenemedi.</p>'}</div>
     <p class="not">Bu bir tahmin garantisi veya yatırım tavsiyesi değildir. Son 10 yılda fiyatlar nasıl değiştiyse onu gösterir: 10 dönemin yaklaşık 8’inde sonuç düşük ile yüksek arasında kalmıştır. O yıllarda TL hızlı değer kaybettiği için rakamlar yukarı eğilimlidir; gelecek farklı olabilir.</p>`;
 }
-// Varlık panosu: bugünkü değişim, başka paralarla karşılığı, dağılım ve son 12 ay
+// Elinizdekiler son 12 ayda aynı olsaydı ay ay ne ederdi
+const usdMu = s => (PB_ENDEKS[s.x.id] || s.k.pb) === 'USD';
 async function pano() {
   const o = ozelHesap();
-  if (!o.liste.length || !o.top) return;
-  const usdMu = s => (PB_ENDEKS[s.x.id] || s.k.pb) === 'USD';
-  const fx = 1 + (kalem('usdtry')?.ch || 0) / 100;
-  const fark = o.satir.reduce((t, s) => t + s.deger - s.deger / ((1 + (s.k.ch || 0) / 100) * (usdMu(s) ? fx : 1)), 0);
-  const kutu = (ad, v, sinif = '') => `<div><span class="sub">${ad}</span><b class="${sinif}">${v}</b></div>`;
-  const karsi = (id, ad, birimi, h) => kalem(id) ? kutu(ad, `${sayi(o.top / kalem(id).p, h)} ${birimi}`) : '';
-  let a = 0;
-  const gruplar = Object.keys(BOLUM).filter(g => o.grup[g]);
-  const dil = gruplar.map(g => `${RENK[g]} ${a / o.top * 100}% ${(a += o.grup[g]) / o.top * 100 - 0.6}%, var(--card) 0 ${a / o.top * 100}%`);
-  const bas = `<div class="card block"><h2>Varlık panom</h2>
-    <div class="kutular">${kutu('Bugünkü değişim', `${fark >= 0 ? '▲ +' : '▼ −'}${sayi(Math.abs(fark), 0)} ₺`, fark >= 0 ? 'up' : 'down')}${karsi('usdtry', 'Dolar karşılığı', '$', 0)}${karsi('eurtry', 'Euro karşılığı', '€', 0)}${karsi('gramaltin', 'Altın karşılığı', 'gram', 1)}</div>
-    <div class="dagit"><div class="donut" style="background:conic-gradient(${gruplar.length > 1 ? dil : RENK[gruplar[0]] + ' 0 100%'})"><span>Dağılım</span></div>
-      <div class="leg">${gruplar.map(g => `<div><i style="background:${RENK[g]}"></i>${BOLUM[g]}<span class="sub">${sayi(o.grup[g], 0)} ₺</span><b>%${sayi(o.grup[g] / o.top * 100, 1)}</b></div>`).join('')}</div></div>
-    <div id="pano-yil"></div></div>`;
-  const el = $('#pano');
-  if (!el) return;
-  el.innerHTML = bas;
-  // Elinizdekiler son 12 ayda aynı olsaydı ay ay ne ederdi
+  if (!o.top) return;
   const usd = await uzunSeri('usdtry');
   const seriler = await Promise.all(o.satir.map(async s => ({ s, d: await uzunSeri(s.x.id) })));
   // O ay veri yoksa bilinen son ayın değeri kullanılır
   const son = (d, ay) => [...d].reverse().find(x => x[0].slice(0, 7) <= ay)?.[1];
   const t = new Date(), noktalar = [];
+  let eksik = false;
   for (let i = 12; i >= 1; i--) {
     const ay = new Date(Date.UTC(t.getFullYear(), t.getMonth() - i, 1)).toISOString().slice(0, 7);
     let top = 0;
     for (const { s, d } of seriler) {
       const f = usdMu(s) ? son(usd, ay) : (PB_ENDEKS[s.x.id] || s.k.pb) === 'EGP' ? null : 1;
       const fiyati = son(d, ay);
-      if (!fiyati || !f) return;
+      if (!fiyati || !f) eksik = true;
       top += s.x.adet * fiyati * f;
     }
     noktalar.push([ay, top]);
@@ -398,13 +383,17 @@ async function pano() {
   noktalar.push(['Bugün', o.top]);
   const yer = $('#pano-yil');
   if (!yer) return;
+  if (eksik) return yer.innerHTML = '<p class="not">Bazı ürünlerin 12 aylık geçmişi olmadığı için grafik çizilemedi.</p>';
   const en = Math.min(...noktalar.map(n => n[1])), ust = Math.max(...noktalar.map(n => n[1])), ara = ust - en || 1;
-  const x = i => 4 + i * 392 / 12, y = v => 104 - (v - en) / ara * 92;
+  const x = i => i * 1000 / 12, y = v => 190 - (v - en) / ara * 180;
   const ad = m => m === 'Bugün' ? m : tarih(m);
-  yer.innerHTML = `<h3>Son 12 ay <span class="sub">(bugün elinizdekiler aynı olsaydı)</span></h3>
-    <svg viewBox="0 0 400 112" role="img" aria-label="Son 12 ayda toplam değer"><polyline points="${noktalar.map((n, i) => `${x(i)},${y(n[1])}`).join(' ')}" fill="none" stroke="#c98500" stroke-width="2"/>
-    ${noktalar.map((n, i) => `<g><rect x="${x(i) - 16}" y="0" width="32" height="112" fill="transparent"/><circle cx="${x(i)}" cy="${y(n[1])}" r="3" fill="#c98500"/><title>${ad(n[0])}: ${sayi(n[1], 0)} ₺</title></g>`).join('')}</svg>
-    <div class="uclar"><span class="sub">${ad(noktalar[0][0])}: ${sayi(noktalar[0][1], 0)} ₺</span><span class="sub">Bugün: ${sayi(o.top, 0)} ₺</span></div>`;
+  const yol = noktalar.map((n, i) => `${x(i)},${y(n[1])}`).join(' ');
+  const renk = o.top >= noktalar[0][1] ? 'var(--up)' : 'var(--down)';
+  yer.innerHTML = `<div class="yil-bas"><h2>Son 12 ay</h2><span class="sub">bugün elinizdekiler aynı olsaydı</span></div>
+    <div class="yil"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Son 12 ayda toplam değer"><polygon points="0,200 ${yol} 1000,200" fill="${renk}" opacity=".08"/><polyline points="${yol}" fill="none" stroke="${renk}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    ${noktalar.map((n, i) => `<rect x="${x(i) - 42}" y="0" width="84" height="200" fill="transparent"><title>${ad(n[0])}: ${sayi(n[1], 0)} ₺</title></rect>`).join('')}</svg>
+    <div class="yek"><span>${sayi(ust, 0)}</span><span>${sayi((ust + en) / 2, 0)}</span><span>${sayi(en, 0)}</span></div></div>
+    <div class="uclar"><span class="sub">${ad(noktalar[0][0])}</span><span class="sub">${ad(noktalar[6][0])}</span><span class="sub">Bugün</span></div>`;
 }
 async function alsaydim() {
   const f = $('#als'), id = f.id_.value, tutar = +f.tutar.value, ay = f.ay.value, sonuc = $('#als-sonuc');
@@ -434,22 +423,37 @@ const birim = id => id.startsWith('gram') ? 'gram' : 'adet';
 
 // Kripto yalnız eklenmişse görünür
 const BOLUM = { altin: 'Altın', doviz: 'Döviz', hisse: 'Hisse senedi', fon: 'Fon', kripto: 'Kripto' };
-function bolumKart(o, g, ad) {
-  const sira = o.satir.map((s, i) => [s, i]).filter(([s]) => s.k.grup === g);
-  if (g === 'kripto' && !sira.length) return '';
-  return `<div class="card block bolum"><div class="bas">${ikon(SAYFA[g][2])}<h2>${ad}</h2><b>${sayi(sira.reduce((t, [s]) => t + s.deger, 0), 0)} ₺</b></div>
-    ${sira.map(([s, i]) => `<div class="kalem"><div><b>${esc(s.k.ad)}</b><span class="sub">${sayi(s.x.adet, 6)} ${birim(s.x.id)}</span></div>
-      <div class="sag"><b>${sayi(s.deger, 0)} ₺</b>${s.x.odenen > 0 ? `<span class="${s.deger >= s.x.odenen ? 'up' : 'down'}">${yuzde((s.deger / s.x.odenen - 1) * 100)}</span>` : ''}</div><button data-psil="${i}" aria-label="Sil">✕</button></div>`).join('')}</div>`;
+let ekleAcik = false;
+function varlikSatiri(o, s, i) {
+  const kz = s.x.odenen > 0 ? (s.deger / s.x.odenen - 1) * 100 : null;
+  return `<div class="varlik"><i style="background:${RENK[s.k.grup]}"></i><div class="ad"><b>${esc(s.k.ad)}</b><span class="sub">${BOLUM[s.k.grup]} · ${sayi(s.x.adet, 6)} ${birim(s.x.id)}</span></div>
+    <span class="pay">%${sayi(s.deger / o.top * 100, 1)}</span>
+    <div class="tutar"><b>${sayi(s.deger, 0)} ₺</b>${kz == null ? '' : `<span class="${kz >= 0 ? 'up' : 'down'}">${yuzde(kz)}</span>`}</div>
+    <button data-psil="${i}" aria-label="Sil">✕</button></div>`;
 }
 // Ekle kutusundaki seçenekler de aynı başlıklarla
 const gruplu = ids => Object.entries(BOLUM).map(([g, ad]) => `<optgroup label="${ad}">${secenek(ids.filter(i => kalem(i).grup === g))}</optgroup>`).join('');
 function birikimKart() {
   const o = ozelHesap(), ids = altinOnce(alinabilir());
   const kz = o.mal ? o.karli - o.mal : null;
-  return `<div class="card block toplam"><span class="sub">Toplam birikimim</span><b>${sayi(o.top, 0)} ₺</b>
-    ${kz == null ? '' : `<span class="${kz >= 0 ? 'up' : 'down'}">${kz >= 0 ? 'Kâr' : 'Zarar'}: ${sayi(Math.abs(kz), 0)} ₺ (${yuzde(kz / o.mal * 100)})</span>`}</div>
-  ${Object.entries(BOLUM).map(([g, ad]) => bolumKart(o, g, ad)).join('')}
-  <div class="card"><h2>Ekle</h2><form id="ekle" class="form"><select name="id_" aria-label="Ne aldınız">${gruplu(ids)}</select><input name="adet" type="number" step="any" min="0" placeholder="Miktar" required><input name="odenen" type="number" step="any" min="0" placeholder="Ödediğim ₺"><button class="ana">Ekle</button></form><p id="anlik" class="tip"></p></div>`;
+  const fx = 1 + (kalem('usdtry')?.ch || 0) / 100;
+  const fark = o.satir.reduce((t, s) => t + s.deger - s.deger / ((1 + (s.k.ch || 0) / 100) * (usdMu(s) ? fx : 1)), 0);
+  const rozet = (ad, v, yuzdesi) => `<span class="rz ${v >= 0 ? 'up' : 'down'}">${ad} ${v >= 0 ? '+' : '−'}${sayi(Math.abs(v), 0)} ₺ (${yuzde(yuzdesi)})</span>`;
+  const karsi = (id, ad, birimi, h) => kalem(id) ? `<div><span class="sub">${ad} karşılığı</span><b>${sayi(o.top / kalem(id).p, h)} ${birimi}</b></div>` : '';
+  const gruplar = Object.keys(BOLUM).filter(g => o.grup[g]);
+  const bos = Object.keys(BOLUM).filter(g => g !== 'kripto' && !o.grup[g]);
+  const acikForm = ekleAcik || !o.satir.length;
+  const sirali = o.satir.map((s, i) => [s, i]).sort((a, b) => b[0].deger - a[0].deger);
+  return `<div class="card block ozet-kart"><span class="sub">Toplam birikimim</span><div class="buyuk">${sayi(o.top, 0)} ₺</div>
+    ${o.top ? `<div class="rozetler">${rozet('Bugün', fark, fark / (o.top - fark) * 100)}${kz == null ? '' : rozet(kz >= 0 ? 'Toplam kâr' : 'Toplam zarar', kz, kz / o.mal * 100)}</div>
+    <div class="karsiliklar">${karsi('usdtry', 'Dolar', '$', 0)}${karsi('eurtry', 'Euro', '€', 0)}${karsi('gramaltin', 'Altın', 'gr', 1)}</div>
+    <div id="pano-yil"></div>` : ''}</div>
+  <div class="card block"><div class="kart-bas"><h2>Varlıklarım</h2><button data-ekleac class="${acikForm ? '' : 'ana'}">${acikForm ? 'Kapat' : '+ Varlık ekle'}</button></div>
+    <form id="ekle" class="form" ${acikForm ? '' : 'hidden'}><select name="id_" aria-label="Ne aldınız">${gruplu(ids)}</select><input name="adet" type="number" step="any" min="0" placeholder="Miktar" required><input name="odenen" type="number" step="any" min="0" placeholder="Ödediğim ₺ (isteğe bağlı)"><button class="ana">Ekle</button></form><p id="anlik" class="tip"></p>
+    ${o.top ? `<div class="cubuk">${gruplar.map(g => `<i style="flex:${o.grup[g]};background:${RENK[g]}" title="${BOLUM[g]}"></i>`).join('')}</div>
+    <div class="paylar">${gruplar.map(g => `<span><i style="background:${RENK[g]}"></i>${BOLUM[g]} <b>%${sayi(o.grup[g] / o.top * 100, 1)}</b></span>`).join('')}</div>` : ''}
+    ${sirali.map(([s, i]) => varlikSatiri(o, s, i)).join('') || '<p class="not">Henüz kayıt yok. Yukarıdan ilk varlığınızı ekleyin.</p>'}
+    ${o.satir.length && bos.length ? `<p class="not">Kaydı olmayanlar: ${bos.map(g => BOLUM[g] + ' 0 ₺').join(' · ')}</p>` : ''}</div>`;
 }
 function ozelSayfa() {
   const ids = altinOnce(alinabilir());
@@ -461,9 +465,10 @@ function ozelSayfa() {
     : `<div class="card"><h2>Fiyat uyarılarım</h2>${uyarilar(true)}
       <form id="uyar" class="form"><select name="id_" aria-label="Fiyat">${secenek(altinOnce(Object.keys(veri.items)))}</select><select name="yon" aria-label="Yön"><option value="alt">altına inerse</option><option value="ust">üstüne çıkarsa</option></select><input name="seviye" type="number" step="any" min="0" placeholder="Fiyat" required><button class="ana">Uyarı ekle</button></form>
       <p class="not">Uyarılar yalnız site açıkken çalışır.</p></div>`;
-  return `<div class="dar"><div class="secim block">${Object.entries(SEKME).map(([k, v]) => `<button data-sekme="${k}" class="${k === sekme ? 'ana' : ''}">${v}</button>`).join('')}</div>${govde}
-    <p class="not">${ikon('user')} Bilgileriniz yalnız bu cihazda saklanır; bu cihazı kullanan herkes görebilir.</p>
-    <p class="not"><button id="kilitle">Çıkış yap</button> <button id="indir">Yedeği indir</button> <button id="yukle">Yedekten yükle</button><input id="dosya" type="file" accept=".json" hidden></p></div>`;
+  return `<div class="ozel"><div class="sekmeler">${Object.entries(SEKME).map(([k, v]) => `<button data-sekme="${k}" class="${k === sekme ? 'on' : ''}">${v}</button>`).join('')}</div>${govde}
+    ${sekme === 'birikim' ? '<div class="card" id="tahmin"></div>' : ''}
+    <div class="alt-satir"><p class="not">${ikon('user')} Bilgileriniz yalnız bu cihazda saklanır; bu cihazı kullanan herkes görebilir.</p>
+    <p class="not"><button id="indir">Yedeği indir</button> <button id="yukle">Yedekten yükle</button> <button id="kilitle">Çıkış yap</button><input id="dosya" type="file" accept=".json" hidden></p></div></div>`;
 }
 
 /* ---------- para çevirici ---------- */
@@ -516,11 +521,7 @@ function ciz() {
     if (!$('#kilit')) ic.innerHTML = kilitEkrani();
   } else if (s === 'ozel') {
     ic.innerHTML = ozelSayfa();
-    if (sekme === 'birikim') {
-      ic.innerHTML = `<div class="ozel-iki">${ic.innerHTML}<div class="sag-sutun"><div id="pano"></div><div class="card" id="tahmin"></div></div></div>`;
-      pano();
-      tahmin();
-    }
+    if (sekme === 'birikim') { pano(); tahmin(); }
     if (sekme === 'karsi') karsilastir();
   } else {
     const bist = s === 'bist';
@@ -553,12 +554,13 @@ function cikis() {
 $('#admin').onclick = () => acik() ? cikis() : location.hash = 'ozel';
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('#kilitle,[data-vade],[data-yil],[data-sekme],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('#kilitle,[data-vade],[data-yil],[data-sekme],[data-ekleac],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
   if (!t) return;
   if (t.id === 'kilitle') cikis();
   else if (t.dataset.vade) { vade = +t.dataset.vade; tahmin(); }
   else if (t.dataset.yil) { yil = +t.dataset.yil; ciz(); }
   else if (t.dataset.sekme) { sekme = t.dataset.sekme; ciz(); }
+  else if (t.hasAttribute('data-ekleac')) { ekleAcik = !(ekleAcik || !ozelHesap().satir.length); ciz(); }
   else if (t.dataset.kd) { kartDonem = +t.dataset.kd; ciz(); }
   else if (t.dataset.sirala) { const s = +t.dataset.sirala; sira = { s, yon: sira.s === s ? -sira.yon : -1 }; aralik = ['1G', '1H', '1A', '3A', '6A', '1Y'][s]; ciz(); }
   else if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
@@ -579,7 +581,7 @@ document.addEventListener('submit', e => {
   const f = e.target;
   if (f.id === 'kilit') return sifreDene(f);
   if (f.id === 'als') return alsaydim();
-  if (f.id === 'ekle' && +f.adet.value > 0 && +f.odenen.value >= 0) yaz('portfoy', [...oku('portfoy', []), { id: f.id_.value, adet: +f.adet.value, odenen: +f.odenen.value }]);
+  if (f.id === 'ekle' && +f.adet.value > 0 && +f.odenen.value >= 0) yaz('portfoy', [...oku('portfoy', []), { id: f.id_.value, adet: +f.adet.value, odenen: +f.odenen.value }]), ekleAcik = false;
   if (f.id === 'uyar' && +f.seviye.value > 0) yaz('uyari', [...oku('uyari', []), { id: f.id_.value, yon: f.yon.value, seviye: +f.seviye.value }]);
   ciz(); uyariKontrol();
 });
