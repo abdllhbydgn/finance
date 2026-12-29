@@ -5,10 +5,10 @@ const LOGO = '<svg class="logo-im" viewBox="0 0 32 32" aria-hidden="true"><rect 
 const MARKA = '<span class="marka"><img src="veri/logo/l1.png" alt="NSCS-F"><small>Finans</small></span>';
 const METIN = {
   hakkimizda: ['Hakkımızda', `<p>NSCS Finans; hisse, altın, döviz, fon ve kripto fiyatlarını tek ekranda, sade bir dille izlemek için hazırlanmış kişisel bir takip sitesidir.</p>
-    <h2>Ne yapar?</h2><p>Güncel fiyatları ve geçmiş grafikleri gösterir, dönem getirilerini karşılaştırır, girdiğiniz birikimin bugünkü değerini hesaplar ve belirlediğiniz fiyatlarda uyarır.</p>
+    <h2>Ne yapar?</h2><p>Güncel fiyatları ve geçmiş grafikleri gösterir, dönem getirilerini karşılaştırır ve girdiğiniz birikimin bugünkü değerini hesaplar.</p>
     <h2>Ne yapmaz?</h2><p>Alım satım yapmaz, para tutmaz ve yatırım tavsiyesi vermez.</p>`],
   gizlilik: ['KVKK ve Gizlilik', `<p>Sorumlu: NSCS. Başvuru için aşağıdaki iletişim adreslerini kullanabilirsiniz.</p>
-    <h2>Hangi bilgiler tutulur?</h2><p>Üyelik ve form yoktur. “Bana Özel” bölümüne yazdığınız birikim ve uyarılar yalnız kendi cihazınızın tarayıcısında saklanır; bize gönderilmez. Bu bilgileri göremeyiz.</p>
+    <h2>Hangi bilgiler tutulur?</h2><p>Üyelik ve form yoktur. “Bana Özel” bölümüne yazdığınız birikim yalnız kendi cihazınızın tarayıcısında saklanır; bize gönderilmez. Bu bilgileri göremeyiz.</p>
     <h2>Başka kimlerle bağlantı kurulur?</h2><p>Site GitHub Pages üzerinde barınır; sayfayı açtığınızda barındırma hizmeti IP adresiniz gibi teknik bilgileri kaydedebilir. Anlık kripto fiyatları tarayıcınızdan doğrudan Binance’e istek gönderilerek alınır; Binance de IP adresinizi görür.</p>
     <h2>Haklarınız</h2><p>6698 sayılı KVKK’nın 11. maddesi uyarınca verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme haklarınız vardır. Cihazınızdaki kayıtları tarayıcının site verilerini temizleyerek siz de silebilirsiniz.</p>`],
   cerez: ['Çerezler', '<p>Sitenin kendisi çerez, reklam veya ziyaretçi izleme aracı kullanmaz. Girdiğiniz bilgiler tarayıcınızın yerel hafızasında tutulur.</p>'],
@@ -257,7 +257,7 @@ async function sifreDene(f) {
   const ozet = [...new Uint8Array(bit)].map(b => b.toString(16).padStart(2, '0')).join('');
   if (ozet !== KILIT.ozet) { f.querySelector('p').textContent = 'Şifre yanlış.'; f.sifre.select(); return; }
   sessionStorage.setItem('fin_acik', ozet);
-  ciz(); uyariKontrol();
+  ciz();
 }
 const kur = pb => pb === 'USD' ? kalem('usdtry')?.p : pb === 'EGP' ? kalem('egptry')?.p : 1;
 const PB_ENDEKS = { sp500: 'USD', nasdaq: 'USD', egx30: 'EGP', bist100: 'TRY', bist30: 'TRY' };
@@ -288,23 +288,22 @@ function dagilim() {
     <div class="leg">${Object.entries(o.grup).map(([g, v]) => `<div><i style="background:${RENK[g]}"></i>${SAYFA[g][0]}<b>%${sayi(v / o.top * 100, 0)}</b></div>`).join('')}</div></div>
     <p class="not">Toplam değer: <b>${sayi(o.top, 0)} ₺</b> ${o.mal ? ` · Ödenen: ${sayi(o.mal, 0)} ₺` : ''}</p>`;
 }
-const uyariMetni = u => `${esc(veri.items[u.id]?.ad || u.id)} ${fiyat(u.seviye, veri.items[u.id]?.pb)} ${u.yon === 'ust' ? 'üstüne çıkarsa' : 'altına inerse'}`;
-function uyarilar(silinebilir) {
-  const l = oku('uyari', []);
-  return l.length ? l.map((u, i) => `<div class="alert">${ikon('bell')}<span style="flex:1">${uyariMetni(u)}</span>${silinebilir ? `<button data-usil="${i}">Sil</button>` : ''}</div>`).join('') : '<p class="not">Uyarı yok.</p>';
-}
-let calan = new Set();
-function uyariKontrol() {
-  if (!acik()) return;
-  for (const u of oku('uyari', [])) {
-    const k = kalem(u.id), a = JSON.stringify(u);
-    if (!k || calan.has(a) || !(u.yon === 'ust' ? k.p >= u.seviye : k.p <= u.seviye)) continue;
-    calan.add(a);
-    const el = document.createElement('div');
-    el.textContent = `Uyarı: ${k.ad} şu an ${fiyat(k.p, k.pb)}`;
-    el.onclick = () => el.remove();
-    $('#toast').append(el);
-  }
+// Öneriler: veri/oneri.json geçmiş fiyatlardan hesaplanır (oneri.js)
+let oneriVade = 1, oneriVeri = null;
+async function oneriler() {
+  if (!oneriVeri || oneriVeri.t !== veri.t) oneriVeri = await fetch('veri/oneri.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) || oneriVeri;
+  const el = $('#oneri');
+  if (!el) return;
+  const d = oneriVeri?.d[oneriVade];
+  if (!d?.para.length) return el.innerHTML = '<div class="card"><p class="not">Öneriler şu an yüklenemedi.</p></div>';
+  const oran = v => `<b class="${v >= 0 ? 'up' : 'down'}">${yuzde(v)}</b>`;
+  const satir = (x, i) => `<div class="oneri${i ? '' : ' ilk'}"><span class="no">${i + 1}</span><div class="ad"><b>${esc(x.ad)}</b><span class="sub">Geçmişte ${VADE[oneriVade]} sonunda 100 seferin ${x.artis}’inde kazandırdı</span></div>
+    <div><span class="sub">Tipik getiri</span>${oran(x.orta)}</div><div><span class="sub">Kötü dönemde</span>${oran(x.kotu)}</div></div>`;
+  el.innerHTML = `<div class="card one"><span class="sub">${VADE[oneriVade]} için geçmiş veriye göre öne çıkanlar</span>
+      <div class="ikili"><div><span class="sub">Altın, dolar, euro</span><b>${esc(d.para[0].ad)}</b></div>${d.hisse[0] ? `<div><span class="sub">Hisse</span><b>${esc(d.hisse[0].ad)}</b></div>` : ''}</div></div>
+    <div class="card"><h2>Altın, dolar ve euro</h2>${d.para.map(satir).join('')}</div>
+    <div class="card"><h2>Hisse: ilk 5</h2><p class="not">10 yıllık geçmişi olan ${oneriVeri.sayi} hisse arasından.</p>${d.hisse.map(satir).join('') || '<p class="not">Veri yok.</p>'}</div>
+    <p class="not">Son 10 yılın aylık fiyatlarından otomatik hesaplanır; yatırım danışmanlığı değildir ve kazanç garantisi vermez. Getiriler ₺ üzerindendir, enflasyon düşülmemiştir. Temettü, vergi ve makas yoktur.</p>`;
 }
 
 // Aynı 100.000 ₺ ile geçmişte ne olurdu: sonuç, yıllık ortalama ve en büyük düşüş. Al-sat tavsiyesi üretmez.
@@ -415,7 +414,7 @@ async function alsaydim() {
 }
 
 let yil = 5;
-const SEKME = { birikim: 'Birikimim', karsi: 'Karşılaştır', gecmis: 'Geçmişte alsaydım', uyari: 'Uyarılar' };
+const SEKME = { birikim: 'Birikimim', karsi: 'Karşılaştır', gecmis: 'Geçmişte alsaydım', oneri: 'Öneriler' };
 let sekme = 'birikim';
 // Altın her listede ilk sırada
 const altinOnce = ids => ['gramaltin', 'usdtry', 'eurtry', ...ids.filter(i => !['gramaltin', 'usdtry', 'eurtry'].includes(i))].filter(i => veri.items[i]);
@@ -462,9 +461,7 @@ function ozelSayfa() {
     : sekme === 'gecmis' ? `<div class="card"><h2>Geçmişte alsaydım?</h2>
       <form id="als" class="form"><select name="id_" aria-label="Ne alsaydım">${secenek(ids.filter(i => i !== 'egx30'))}</select><input name="tutar" type="number" min="1" value="100000" aria-label="Tutar (₺)"><input name="ay" type="month" min="1970-01" value="${new Date().getFullYear() - 5}-01" aria-label="Ne zaman"><button class="ana">Hesapla</button></form>
       <p id="als-sonuc" class="sonuc"></p></div>`
-    : `<div class="card"><h2>Fiyat uyarılarım</h2>${uyarilar(true)}
-      <form id="uyar" class="form"><select name="id_" aria-label="Fiyat">${secenek(altinOnce(Object.keys(veri.items)))}</select><select name="yon" aria-label="Yön"><option value="alt">altına inerse</option><option value="ust">üstüne çıkarsa</option></select><input name="seviye" type="number" step="any" min="0" placeholder="Fiyat" required><button class="ana">Uyarı ekle</button></form>
-      <p class="not">Uyarılar yalnız site açıkken çalışır.</p></div>`;
+    : `<div class="secim suzgec">${Object.entries(VADE).map(([v, ad]) => `<button data-ovade="${v}" class="${+v === oneriVade ? 'ana' : ''}">${ad === '1 yıl' ? 'Yıllık' : ad.replace(' ay', ' aylık').replace('1 aylık', 'Aylık')}</button>`).join('')}</div><div id="oneri"><p class="not">Hazırlanıyor…</p></div>`;
   return `<div class="ozel"><div class="sekmeler">${Object.entries(SEKME).map(([k, v]) => `<button data-sekme="${k}" class="${k === sekme ? 'on' : ''}">${v}</button>`).join('')}</div>${govde}
     ${sekme === 'birikim' ? '<div class="card" id="tahmin"></div>' : ''}
     <div class="alt-satir"><p class="not">${ikon('user')} Bilgileriniz yalnız bu cihazda saklanır; bu cihazı kullanan herkes görebilir.</p>
@@ -516,12 +513,13 @@ function ciz() {
     secili.ozet ||= 'gramaltin';
     ic.innerHTML = `${filtre()}<section class="cards">${['bist100', 'gramaltin', 'ceyrek', 'yarim', 'ons', 'usdtry', 'eurtry', 'egptry', 'spy', 'btc'].map(i => kart(i)).join('')}</section>
      <section class="grid"><div class="card" id="grafik"></div><div class="card"><h2>Takip listem</h2><table>${IZLE.map(i => { const k = kalem(i); return k ? `<tr><td>${k.ad}</td><td>${fiyat(k.p, k.pb)}</td><td>${degisim(k.ch)}</td></tr>` : ''; }).join('')}</table></div></section>
-     ${acik() ? `<section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>` : ''}`;
+     ${acik() ? `<section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div></section>` : ''}`;
     ic.prepend($('#grafik'));
   } else if (s === 'ozel') {
     ic.innerHTML = ozelSayfa();
     if (sekme === 'birikim') { pano(); tahmin(); }
     if (sekme === 'karsi') karsilastir();
+    if (sekme === 'oneri') oneriler();
   } else {
     const bist = s === 'bist';
     const ids = bist ? grupta('hisse').filter(i => bul(i).pb === 'TRY') : grupta(s);
@@ -540,23 +538,24 @@ function ciz() {
 }
 // Otomatik yenilemede form dolduran kişinin yazdıkları silinmesin.
 function tazele() {
-  uyariKontrol();
+ 
   if (sayfa() !== 'ozel' && !METIN[sayfa()]) ciz();
 }
 
 function cikis() {
   sessionStorage.removeItem('fin_acik');
-  $('#toast').innerHTML = ''; calan.clear();
+ 
   if (sayfa() === 'ozel') location.hash = 'ozet';
   ciz();
 }
 $('#admin').onclick = () => acik() ? cikis() : location.hash = 'ozel';
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('#kilitle,[data-vade],[data-yil],[data-sekme],[data-ekleac],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],[data-usil],#indir,#yukle');
+  const t = e.target.closest('#kilitle,[data-vade],[data-ovade],[data-yil],[data-sekme],[data-ekleac],[data-kd],[data-sirala],[data-sec],[data-ar],[data-psil],#indir,#yukle');
   if (!t) return;
   if (t.id === 'kilitle') cikis();
   else if (t.dataset.vade) { vade = +t.dataset.vade; tahmin(); }
+  else if (t.dataset.ovade) { oneriVade = +t.dataset.ovade; ciz(); }
   else if (t.dataset.yil) { yil = +t.dataset.yil; ciz(); }
   else if (t.dataset.sekme) { sekme = t.dataset.sekme; ciz(); }
   else if (t.hasAttribute('data-ekleac')) { ekleAcik = !(ekleAcik || !ozelHesap().satir.length); ciz(); }
@@ -565,11 +564,10 @@ document.addEventListener('click', e => {
   else if (t.dataset.sec) { secili[sayfa()] = t.dataset.sec; ciz(); $('#grafik').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   else if (t.dataset.ar) { aralik = t.dataset.ar; grafik(secili[sayfa()]); }
   else if (t.dataset.psil) { if (!confirm('Bu kayıt silinsin mi?')) return; const l = oku('portfoy', []).filter(x => veri.items[x.id]); l.splice(+t.dataset.psil, 1); yaz('portfoy', l); ciz(); }
-  else if (t.dataset.usil) { const l = oku('uyari', []); l.splice(+t.dataset.usil, 1); yaz('uyari', l); ciz(); }
   else if (t.id === 'yukle') $('#dosya').click();
   else {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ portfoy: oku('portfoy', []), uyari: oku('uyari', []) })], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ portfoy: oku('portfoy', []), })], { type: 'application/json' }));
     a.download = 'finans_yedek.json';
     a.click();
   }
@@ -581,8 +579,7 @@ document.addEventListener('submit', e => {
   if (f.id === 'kilit') return sifreDene(f);
   if (f.id === 'als') return alsaydim();
   if (f.id === 'ekle' && +f.adet.value > 0 && +f.odenen.value >= 0) yaz('portfoy', [...oku('portfoy', []), { id: f.id_.value, adet: +f.adet.value, odenen: +f.odenen.value }]), ekleAcik = false;
-  if (f.id === 'uyar' && +f.seviye.value > 0) yaz('uyari', [...oku('uyari', []), { id: f.id_.value, yon: f.yon.value, seviye: +f.seviye.value }]);
-  ciz(); uyariKontrol();
+  ciz();
 });
 // Miktar yazılırken bugünkü değeri hemen göster.
 function anlik() {
@@ -597,9 +594,8 @@ document.addEventListener('change', async e => {
   try {
     const y = JSON.parse(await e.target.files[0].text());
     const p = y.portfoy.filter(x => typeof x.id === 'string' && x.adet > 0 && x.odenen >= 0);
-    const u = y.uyari.filter(x => typeof x.id === 'string' && x.id in veri.items && x.seviye > 0);
     if (!confirm('Bu cihazdaki kayıtların yerine yedek yüklensin mi?')) return;
-    yaz('portfoy', p); yaz('uyari', u); ciz();
+    yaz('portfoy', p); ciz();
   } catch (err) { alert('Bu dosya okunamadı.'); }
 });
 addEventListener('hashchange', () => { ciz(); scrollTo(0, 0); });
@@ -647,7 +643,7 @@ async function kriptoCanli() {
   ciz();
   kisaYukle();
   await Promise.all([yukle(), fetch('veri/tufe.json').then(r => r.json()).then(j => tufe = j).catch(() => {}), kriptoCanli()]);
-  ciz(); uyariKontrol();
+  ciz();
   // Grafik üzerinde gezinirken sayfa yeniden çizilmesin.
   setInterval(async () => { if (!document.hidden && await kriptoCanli() && ['kripto', 'ozet'].includes(sayfa()) && !document.querySelector('.kutu:hover')) tazele(); }, 15000);
   setInterval(async () => { if (await yukle()) tazele(); }, 60000);

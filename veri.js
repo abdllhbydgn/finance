@@ -272,4 +272,5 @@ async function tufe() {
   fs.writeFileSync('veri/son.json', JSON.stringify({ t: t0, items }));
   // İlk açılış için küçük dosya: geçmişin yalnız son ayı; tamamı son.json ile arkadan gelir.
   fs.writeFileSync('veri/kisa.json', JSON.stringify({ t: t0, items: Object.fromEntries(Object.entries(items).map(([id, x]) => [id, { ...x, g: x.g.slice(-35) }])) }));
+  require('./oneri.js')();
 })();
