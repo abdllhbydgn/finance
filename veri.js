@@ -268,5 +268,8 @@ async function tufe() {
   const t = await tufe();
   if (Object.keys(t).length) fs.writeFileSync('veri/tufe.json', JSON.stringify(t));
   await bistTum();
-  fs.writeFileSync('veri/son.json', JSON.stringify({ t: Math.floor(Date.now() / 1000), items }));
+  const t0 = Math.floor(Date.now() / 1000);
+  fs.writeFileSync('veri/son.json', JSON.stringify({ t: t0, items }));
+  // İlk açılış için küçük dosya: geçmişin yalnız son ayı; tamamı son.json ile arkadan gelir.
+  fs.writeFileSync('veri/kisa.json', JSON.stringify({ t: t0, items: Object.fromEntries(Object.entries(items).map(([id, x]) => [id, { ...x, g: x.g.slice(-35) }])) }));
 })();

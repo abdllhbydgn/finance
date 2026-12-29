@@ -507,6 +507,8 @@ function ciz() {
   aramaGoster(s);
   cevirGoster(s === 'ozet');
   if (METIN[s]) { $('#guncel').textContent = ''; $('#icerik').innerHTML = `<div class="card metin">${METIN[s][1]}</div>`; return; }
+  // Giriş ekranı fiyat beklemez
+  if (s === 'ozel' && !acik()) { $('#guncel').textContent = ''; if (!$('#kilit')) $('#icerik').innerHTML = kilitEkrani(); return; }
   if (!veri.t) return;
   $('#guncel').textContent = `Fiyat dosyası: ${zaman(veri.t)}${Date.now() / 1000 - veri.t > 3600 ? ' — güncel değil!' : ''}`;
   const ic = $('#icerik');
@@ -516,9 +518,6 @@ function ciz() {
      <section class="grid"><div class="card" id="grafik"></div><div class="card"><h2>Takip listem</h2><table>${IZLE.map(i => { const k = kalem(i); return k ? `<tr><td>${k.ad}</td><td>${fiyat(k.p, k.pb)}</td><td>${degisim(k.ch)}</td></tr>` : ''; }).join('')}</table></div></section>
      ${acik() ? `<section class="grid"><div class="card"><h2>Param nerede?</h2>${dagilim()}</div><div class="card"><h2>Uyarılarım</h2>${uyarilar()}</div></section>` : ''}`;
     ic.prepend($('#grafik'));
-  } else if (s === 'ozel' && !acik()) {
-    // Yenilemede yazılan şifre silinmesin
-    if (!$('#kilit')) ic.innerHTML = kilitEkrani();
   } else if (s === 'ozel') {
     ic.innerHTML = ozelSayfa();
     if (sekme === 'birikim') { pano(); tahmin(); }
@@ -610,7 +609,7 @@ async function yukle() {
     const r = await fetch('veri/son.json', { cache: 'no-store' });
     if (!r.ok) throw 0;
     const yeni = await r.json();
-    if (yeni.t !== veri.t) {
+    if (yeni.t !== veri.t || veri.kisa) {
       const b = await fetch('veri/bist.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       const yeniEk = {};
       for (const [kod, x] of Object.entries(b)) {
@@ -623,6 +622,14 @@ async function yukle() {
     }
   } catch (e) { if (!veri.t) $('#guncel').textContent = 'Veriler alınamadı. İnternet bağlantısını kontrol edin.'; }
   return false;
+}
+// İlk açılışta küçük dosyayla hemen çiz; büyük dosya gelince yerini alır.
+async function kisaYukle() {
+  try {
+    const r = await fetch('veri/kisa.json', { cache: 'no-store' });
+    const j = r.ok && await r.json();
+    if (j && !veri.t) { veri = { ...j, kisa: true }; ciz(); }
+  } catch (e) {}
 }
 async function kriptoCanli() {
   try {
@@ -638,6 +645,7 @@ async function kriptoCanli() {
 
 (async () => {
   ciz();
+  kisaYukle();
   await Promise.all([yukle(), fetch('veri/tufe.json').then(r => r.json()).then(j => tufe = j).catch(() => {}), kriptoCanli()]);
   ciz(); uyariKontrol();
   // Grafik üzerinde gezinirken sayfa yeniden çizilmesin.
